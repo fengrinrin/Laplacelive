@@ -1,0 +1,101 @@
+/* Library-specific controls. Keep the list scrollable on smaller displays. */
+#tab-rooms .group-bar {
+  align-items: center; overflow-y: auto; max-height: 82px; flex-shrink: 0;
+}
+.library-group {
+  max-width: 100%; display: inline-flex; align-items: center; gap: 0; flex-shrink: 0;
+}
+.library-group .group-pill { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
+.library-group:has(.library-group-options) .group-pill {
+  border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 5px;
+}
+.library-group-options {
+  color: #4ee4bf; background: rgba(78,228,191,.12); display: inline-grid; place-items: center;
+  width: 23px; align-self: stretch; border-radius: 0 16px 16px 0;
+}
+.library-group-options:hover { background: rgba(78,228,191,.24); }
+.library-add-group { display: inline-flex; align-items: center; gap: 2px; }
+.library-add-group .ico { width: 13px; }
+.library-sort { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.library-sort[hidden] { display: none; }
+.library-count, .library-viewers, .library-state { font-size: 11px; color: #97a5ad; }
+.library-state.unknown { color: #e4b36d; }
+.library-sort select {
+  padding: 1px 2px; background: transparent; font-size: 11px; line-height: 16px;
+  color: #bbc6cb; border: 0; outline-color: #4ee4bf; cursor: pointer; height: 22px; width: auto;
+}
+.library-sort option { color: #edf4f4; background: #192225; }
+.library-empty { display: flex; align-items: center; flex-direction: column; gap: 5px; }
+.library-empty strong { color: #c3ced0; font-size: 13px; font-weight: 550; }
+.library-empty .ico { margin-bottom: 6px; color: #84969c; }
+.library-empty span { max-width: 16em; }
+.room-top-line .ico, .mini-act-btn.act-pin.active { color: #4ee4bf; flex-shrink: 0; }
+.room-card:focus-within .room-card-actions { opacity: 1; pointer-events: auto; }
+.room-card:not(:hover):not(:focus-within) .room-card-actions { pointer-events: none; }
+#room-list .room-card, #scene-list .scene-card { flex-shrink: 0; }
+#scene-list .scene-meta { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+#scene-list .scene-minimap { display: block; isolation: isolate; cursor: pointer; min-height: 72px; }
+#scene-list .scene-minimap-tile {
+  color: #dae9e7; display: grid; place-items: center; overflow: hidden;
+}
+#scene-list .scene-minimap-tile.demo { background: #224d45; border: 1px solid #41907f; }
+#scene-list .scene-card-btns { display: flex; align-items: center; gap: 3px; }
+#scene-list .scene-card-btns .subtle-action-btn { padding: 0 4px; flex: 1 1 40px; min-width: 38px; }
+#scene-list .scene-card-btns .mini-act-btn { flex-shrink: 0; width: 23px; height: 24px; }
+#scene-list button:disabled { color: #516166; cursor: default; }
+#scene-list .act-apply { color: #4ee4bf; background: #163934; }
+.library-menu {
+  position: fixed; z-index: 2000000; width: 158px; border-radius: 11px; border: 1px solid #344448;
+  background: #1b2427; box-shadow: 0 10px 36px rgba(0,0,0,.4); padding: 5px; display: grid; gap: 2px;
+}
+.library-menu button {
+  display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; color: #e1eded;
+  border-radius: 6px; font-size: 12px;
+}
+.library-menu button:hover, .library-menu button:focus-visible { background: #2b383a; color: #4ee4bf; }
+.library-menu button.danger { color: #fb8796; }
+.library-menu button:disabled { color: #64747a; cursor: default; }
+.library-rename {
+  width: min(330px, 90vw); color: #f2f8f8; background: #172022; border: 1px solid #364347;
+  border-radius: 16px; margin: auto; padding: 20px; box-shadow: 0 20px 64px #0007;
+}
+.library-rename::backdrop { background: rgba(5,9,10,.62); }
+.library-rename form { display: grid; gap: 16px; }
+.library-rename h3 { font-size: 15px; }
+.library-rename input {
+  border-radius: 8px; padding: 9px 11px; border: 1px solid #42545a; outline-color: #4ee4bf;
+  background: #101619; color: #f2f8f8; width: 100%;
+}
+.library-rename footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Account feeds use the same room list geometry, with separate watch and star actions. */
+.sidebar-tabs{display:flex;padding:0 9px;gap:4px}
+.sidebar-tabs .sidebar-tab{gap:5px;min-width:0;font-size:12.5px}
+.sidebar-tabs .sidebar-tab .ico{width:15px;flex-shrink:0}
+#follow-tab{flex:1.1}
+#follow-count{font-size:11px;color:#65eac9;background:#1b3b35;padding:1px 5px;border-radius:8px;font-variant-numeric:tabular-nums}
+#tab-following [hidden],#follow-count[hidden]{display:none}
+#follow-sources button{flex:1}
+#follow-status,.follow-tools,#follow-help{color:#a1b0b6;font-size:11.5px;line-height:1.6}
+#follow-status{padding:0 2px;font-variant-numeric:tabular-nums}
+#follow-status.warn{color:#e4b36d}
+#follow-list{min-height:0;overflow-x:hidden;overflow-y:auto}
+#follow-list .follow-card{flex:none;gap:2px;padding:0 6px 0 0;cursor:default}
+.follow-watch{min-width:0;flex:1;text-align:left;gap:10px;padding:10px 2px 10px 9px;white-space:normal;color:var(--text-main)}
+.follow-watch .room-meta{align-items:stretch;gap:3px}
+.follow-watch:hover .room-name{color:var(--accent)}
+.follow-star{color:#a0b2b8;width:27px;height:30px;border-radius:7px;flex-shrink:0}
+.follow-star:disabled{color:#62dfbe;opacity:1}
+.follow-star:disabled svg{fill:currentColor}
+.follow-star:not(:disabled):hover,.follow-tools button:hover,#follow-yt-tools button:hover{color:var(--accent);background:#25443f}
+.follow-empty{display:block;max-width:16em;margin:auto;text-align:center;line-height:1.8;color:#a1b0b6;font-size:12px;white-space:normal}
+.follow-tools,#follow-yt-tools{flex:none;border-top:1px solid #ffffff10;padding-top:12px}
+.follow-tools{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.follow-tools button,#follow-yt-tools button{color:var(--accent);font-size:12px;line-height:1.4;border-radius:7px;background:var(--accent-soft);height:32px;padding:0 10px}
+#follow-yt-tools{display:grid;gap:10px}
+#follow-help summary{cursor:pointer;color:#b9ced1}
+#follow-help p{margin:6px 0 8px;white-space:normal}
+#follow-help button{background:#202b30;color:#c3cfd2;height:28px}
+#account-follow{padding:9px 12px;color:var(--accent)}
+#modal-auth .yt-split-row button{flex-shrink:0}
+@media(max-height:610px){#follow-yt-tools{max-height:155px;overflow:auto}#follow-help p{font-size:11px}}

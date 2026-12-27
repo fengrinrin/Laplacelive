@@ -1,0 +1,20 @@
+{
+  "name": "laplacelive-pure",
+  "version": "1.0.0",
+  "description": "LaplaceLive Pure · B 站与 YouTube 多屏直播画布",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --experimental-vm-modules --test",
+    "smoke": "electron tests/smoke.cjs",
+    "test:theme": "electron tests/pure-smoke.cjs && electron tests/appearance-smoke.cjs && node tests/restart-smoke.cjs",
+    "prestart": "pwsh -NoProfile -File ../tools/build-helper.ps1 -Edition pure"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "GPL-3.0-only"
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+reports/
+*.log
+*.tmp
+*.bak
+*.before-*
+*.lnk
+.env
+.env.*
+livewall-data.json
+livewall-backup-*.json
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

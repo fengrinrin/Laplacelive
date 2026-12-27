@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>YouTube 订阅插件安装说明 · LaplaceLive 明前奶绿版 V1.0</title>
+<style>
+:root{--page:#f3f7fb;--paper:#fff;--ink:#122a48;--text:#415975;--line:#d7e3ef;--blue:#1255b1;--tint:#eef5ff;--teal:#087370}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.75 "Segoe UI","Microsoft YaHei UI",sans-serif;overflow-wrap:anywhere}
+.wrap{width:min(1030px,92%);margin:auto}
+a{color:var(--blue);text-underline-offset:4px}
+header{background:radial-gradient(ellipse at 78% 45%,#104668,transparent 60%),linear-gradient(120deg,#0f1b36,#103058);color:white;padding:20px 0 36px}
+.bar,.brand,nav,.path,.mock,.copy,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar,.copy,.row{justify-content:space-between}
+.bar{border-bottom:1px solid #ffffff30;padding-bottom:17px}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.5px}
+.brand small{color:#8cedff;font-size:12px;letter-spacing:1px;border:1px solid #79e7f969;border-radius:5px;padding:0 6px}
+header a{color:#e9f7ff;font-size:14px}nav{gap:19px}
+h1{font-size:clamp(29px,4vw,44px);line-height:1.3;margin:34px 0 12px}
+header p{color:#d2e9fb;margin:0;max-width:48em}
+section{padding-top:29px;scroll-margin-top:8px}
+h2,h3,b,strong{color:var(--ink)}
+h2{margin:0 0 14px;font-size:23px;display:flex;align-items:center;gap:12px;line-height:1.5}
+h2 span{color:var(--blue);font:700 14px 'Segoe UI',sans-serif;padding:5px 8px;background:var(--tint);border:1px solid var(--line);border-radius:8px}
+h3{font-size:20px;margin:0 0 8px}
+.card,details{padding:22px 24px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card p{margin:8px 0}
+.path,.copy{background:var(--tint);padding:11px 15px;border-radius:9px;color:var(--blue)}
+.path span{color:var(--text)}code{font:600 15px/1.6 Consolas,monospace;color:var(--blue);user-select:all}
+.copy{gap:5px;padding:8px 10px 8px 14px}
+button,.mock em{color:#fff;background:#1357bd;font:600 14px/1.6 inherit;font-style:normal;font-size:14px;padding:6px 14px;border:0;border-radius:7px}
+button{cursor:pointer;font-family:inherit}button:hover{background:#0d428f}
+button:disabled{display:none} :focus-visible{outline:3px solid #259fdd;outline-offset:4px}
+ol{padding-left:1.35em;margin:14px 0 0}li+li{margin-top:8px}li::marker{font-weight:700;color:var(--teal)}
+.note{color:var(--teal);font-weight:600;margin:15px 0 0}
+.mock{border:1px solid var(--line);padding:13px;border-radius:10px;font-size:14px;justify-content:space-between;margin-top:18px}
+.switch{display:inline-block;width:29px;height:17px;background:#1673cb;border-radius:1em;vertical-align:middle;margin-right:5px}
+.switch:before{content:"";display:block;width:11px;height:11px;margin:3px 0 0 15px;border-radius:50%;background:#fff}
+.panel{align-self:center;background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:17px;max-width:340px;width:100%;justify-self:center;font-size:14px}
+.panel span{display:block;background:#155ebf;color:#fff;padding:8px;border-radius:8px;text-align:center;font-weight:bold}
+.sync{grid-template-columns:1.4fr 1fr;align-items:center}
+details{padding:13px 20px;margin:9px 0;border-radius:11px}
+summary{cursor:pointer;color:var(--ink);font-weight:600}details p{margin:8px 0 3px}
+footer{padding:23px 0 38px;font-size:14px}
+@media(prefers-color-scheme:dark){:root{--page:#091527;--paper:#122439;--ink:#f1f7ff;--text:#c3d4e7;--line:#304862;--blue:#9dcaff;--tint:#1a3350;--teal:#72dbd2}}
+@media(max-width:760px){.pair{grid-template-columns:1fr}.card{padding:18px}.bar{gap:16px}nav{gap:14px}.mock{gap:7px}h2{font-size:20px}}
+@media print{header{background:none;color:#122a48;padding:0}header p,.brand small{color:#415975}nav,button,.panel,footer{display:none}.card,details{break-inside:avoid}details p{display:block!important}.sync{display:block}body{font-size:12px}}
+</style>
+</head>
+<body>
+<header id="top"><div class="wrap">
+ <div class="bar"><div class="brand"><svg aria-hidden="true" width="35" height="30" viewBox="0 0 24 24" fill="none" stroke="#f0eacd" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15Q5 17 2 5Q6 5 9 8Q10 4 12 2Q15 5 15 8Q18 5 22 5Q19 17 12 15ZM9 10l3 5 3-5M12 15v7Q14 17 20 17Q18 22 12 22"/></svg>LaplaceLive <small>明前奶绿版</small></div>
+ <nav aria-label="本页导航"><a href="#install">安装</a><a href="#sync">同步</a><a href="#help">排查</a><a href="#privacy">隐私</a><a href="./使用说明.html">使用说明 ↗</a></nav></div>
+ <h1>YouTube 订阅插件安装说明</h1>
+ <p>把订阅中正在直播的频道带回「关注」侧栏。只在需要同步时安装。直接观看公开直播、查看 B 站关注都可以跳过这一步。</p>
+</div></header>
+<main class="wrap">
+<section><h2><span>01</span>先找到要加载的文件夹</h2>
+ <div class="card">
+ <div class="path" aria-label="扩展目录位置">LaplaceLive-MilkGreen-V1.0 <span>›</span> <b>youtube-follow</b> <span>›</span> manifest.json</div>
+ <p>完整解压 ZIP 后，在 <code>LaplaceLive.exe</code> 旁找到 <b>youtube-follow</b>。也可以在应用里点「关注 → YT 订阅 → 首次使用 → 打开扩展文件夹」。</p>
+ <p>下一步选中包含 <code>manifest.json</code> 的 <b>youtube-follow 整个文件夹</b>。安装后请保留原路径，内置副本无需重复安装。</p>
+ </div>
+</section>
+<section id="install"><h2><span>02</span>在已登录 YouTube 的浏览器里安装</h2>
+ <p>选下面一种浏览器即可。先检查右上角的个人资料，再将对应地址粘贴到新标签页的地址栏，按回车。</p>
+ <div class="pair">
+ <article class="card"><h3>Microsoft Edge</h3>
+ <div class="copy"><code>edge://extensions</code><button type="button" disabled>复制地址</button></div>
+ <ol><li>打开「开发人员模式」。</li><li>点「加载解压缩的扩展」，英文为 Load unpacked。</li><li>选中 <b>youtube-follow</b>，点「选择文件夹」。</li></ol>
+ <div class="mock" aria-label="Edge 控件示意"><span><i class="switch"></i>开发人员模式</span><em>加载解压缩的扩展</em></div>
+ </article>
+ <article class="card"><h3>Google Chrome</h3>
+ <div class="copy"><code>chrome://extensions</code><button type="button" disabled>复制地址</button></div>
+ <ol><li>打开右上方的「开发者模式」。</li><li>点「加载已解压的扩展程序」，英文为 Load unpacked。</li><li>选中 <b>youtube-follow</b>，点「选择文件夹」。</li></ol>
+ <div class="mock" aria-label="Chrome 控件示意"><em>加载已解压的扩展程序</em><span>开发者模式 <i class="switch"></i></span></div>
+ </article>
+ </div>
+ <p class="note">✓　看到 LaplaceLive YouTube 订阅 扩展卡片，且开关已启用，就可以回到应用了。</p>
+</section>
+<section id="sync"><h2><span>03</span>发起同步，回到画布观看</h2>
+ <div class="card pair sync"><ol>
+ <li>在「账号」里选择刚才安装插件的浏览器。打开「关注 → YT 订阅」，点<b>「同步 YouTube 订阅」</b>。</li>
+ <li>在新开的订阅页向下滚动，加载更多直播卡片。右下角面板显示场次后，<b>两分钟内</b>点「同步到 LaplaceLive」。</li>
+ <li>看到「已同步」后，可以关闭该页。回到「YT 订阅」，点直播卡片观看，想保留房间再点星标。</li>
+ </ol>
+ <aside class="panel" aria-label="同步面板示意"><small>浏览器右下角 · 示例</small><br><b>LaplaceLive · 订阅直播</b><p>已识别 3 场直播。下滑可加载更多。</p><span>同步到 LaplaceLive</span></aside></div>
+ <p>一次最多 200 场。每次同步会用当前已加载的在播卡片替换列表。应用可复核已有场次，发现新开播的频道或重启应用后，请再同步一次。</p>
+</section>
+<section id="help"><h2><span>04</span>遇到问题或更换版本</h2>
+ <details open><summary>订阅页没有右下角面板</summary><p>手动打开的普通订阅页没有面板。确认应用和插件用的是同一浏览器、同一份个人资料，扩展已启用并允许访问 YouTube。若刚完成登录或启用扩展，请回应用点「取消同步」，再发起一次。</p></details>
+ <details><summary>找不到清单文件，或没有加载扩展的按钮</summary><p>先解压完整软件包，在文件夹内找到 manifest.json，选择它所在的目录。检查开发者模式是否开启。受单位管理的浏览器可能限制本地扩展，请遵循管理员规定。仍可在应用里直接输入公开直播链接。</p></details>
+ <details><summary>已登录，但没有识别到直播</summary><p>确认当前账号确实订阅了在播频道，等待卡片加载，向下滚动后稍等。插件按在播标记识别，过滤预告、回放和有会员专享标记的卡片。页面改版或卡片尚未加载时也可能漏掉直播。</p></details>
+ <details><summary>同步失败、超时，或列表仍是旧的</summary><p>保持桌面应用开启，确认本机连接未被拦截。回应用取消旧请求，再发起同步，只在新打开的页面确认。超时或失败时保留上次同步结果。若看到两个面板，请停用重复的扩展副本。</p></details>
+ <details><summary>更新插件或移动便携版目录</summary><p>原路径更新文件后，在浏览器扩展管理页找到 LaplaceLive YouTube 订阅，点「重新加载」或环形箭头。若换了目录，先停用旧版，再按上方步骤加载新目录。关闭旧订阅页，从应用重新发起同步。</p></details>
+</section>
+<section id="privacy"><h2><span>05</span>插件会发送哪些信息</h2>
+ <div class="card"><p>插件仅在应用打开的专用订阅页显示面板。你点击同步后，插件将主播名、直播标题和视频 ID 连同本次校验码，通过 <code>127.0.0.1</code> 交给本机应用。插件不读取密码或 Cookie，也不会把浏览器登录状态转移到画布。</p>
+ <p>同步页地址含一次性校验码，请勿分享。列表仅在本次运行期间保留，已打开或收藏的房间按应用设置保存。加载订阅页、复核直播状态和播放仍需联网。</p></div>
+</section>
+</main>
+<footer class="wrap row"><span>LaplaceLive 明前奶绿版 V1.0 · 离线说明</span><a href="#top">返回顶部 ↑</a></footer>
+<script>
+for(const button of document.querySelectorAll('.copy button')){
+  button.disabled=false;
+  const code=button.previousElementSibling;
+  button.setAttribute('aria-label','复制 '+code.textContent);
+  button.setAttribute('aria-live','polite');
+  button.onclick=async()=>{
+    try{await navigator.clipboard.writeText(code.textContent);button.textContent='已复制';}
+    catch{
+      const range=document.createRange();range.selectNodeContents(code);
+      const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+      button.textContent='请按 Ctrl+C';
+    }
+    setTimeout(()=>{button.textContent='复制地址';},3500);
+  };
+}
+</script>
+</body>
+</html>

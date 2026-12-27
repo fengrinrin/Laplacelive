@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>LaplaceLive · 离线样片</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'unsafe-inline';media-src blob: 'self'">
+<style>
+*{box-sizing:border-box}body{margin:0;display:flex;height:100vh;overflow:hidden;background:#090d12;color:white;font:13px 'Microsoft YaHei UI',sans-serif}main{flex:1;min-width:0;position:relative;overflow:hidden}video{width:100%;height:100%;object-fit:cover;display:block}
+section{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#030610a6);padding:10% 5% 4%;pointer-events:none}h1{font-size:clamp(17px,4.2vw,36px);letter-spacing:.14em;margin:6px 0;font-weight:600}small{font:600 clamp(9px,1.65vw,13px) 'Segoe UI';letter-spacing:.3em;color:#faffffdb}
+aside{display:none;flex:0 0 clamp(100px,29vw,210px);padding:14px 12px;color:#bbcbc7;font-size:12px}aside p{padding-top:9px;border-top:1px solid #ffffff15}aside strong{color:#4ee4bf}
+html[data-mode="chat"] aside{display:block}html[data-mode="pure"] section{display:none}.bullet{position:absolute;left:100%;white-space:nowrap;color:white;text-shadow:0 2px 3px #0009;top:9%;animation:travel 13s 3s infinite linear;display:none;font-size:clamp(12px,2.7vw,23px);font-weight:bold}html[data-mode="danmaku"] .bullet{display:block}@keyframes travel{to{transform:translateX(calc(-100vw - 110%))}}
+</style></head><body><main><video autoplay muted playsinline></video><section><small></small><h1></h1></section><div class="bullet">双击标题栏，单独放大这一窗</div></main>
+<aside><strong>示例聊天</strong><p>点击画面切换主听</p><p>拖动标题栏交换位置</p><p>按住 Alt 可自由移动</p></aside><script type="module" src="./sample.js"></script></body></html>

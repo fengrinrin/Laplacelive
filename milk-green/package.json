@@ -1,0 +1,20 @@
+{
+  "name": "laplacelive-milk-green",
+  "version": "1.0.0",
+  "description": "LaplaceLive 明前奶绿版 · B 站与 YouTube 多屏直播画布",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --experimental-vm-modules --test",
+    "smoke": "electron tests/smoke.cjs",
+    "test:theme": "electron tests/florist-smoke.cjs",
+    "prestart": "pwsh -NoProfile -File ../tools/build-helper.ps1 -Edition milk-green"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "GPL-3.0-only"
+}

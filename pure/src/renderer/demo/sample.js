@@ -1,0 +1,12 @@
+import {paint,titles} from './landscape.js';
+const n=Number(new URLSearchParams(location.search).get('scene'))||1;
+document.title=titles[n-1];
+const canvas=document.createElement('canvas');
+canvas.width=960;canvas.height=540;
+paint(canvas,n,true);
+const video=document.querySelector('video');
+video.srcObject=canvas.captureStream(18);
+video.play().catch(()=>{});
+document.querySelector('h1').textContent=document.title;
+document.querySelector('small').textContent='0'+n+'   /   '+['MISTY ISLES','NEON BAY','AMBER DUNES','AURORA','TWILIGHT','MIDNIGHT','AFTERGLOW','BLUE HOUR','DAWN'][n-1];
+document.querySelector('.bullet').textContent=['双击标题栏，单独放大这一窗','按住 Alt 拖动，自由排列画面','单击画面，切换主听窗口','拖到另一窗中心，交换位置'][(n-1)%4];

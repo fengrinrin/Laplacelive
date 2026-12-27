@@ -1,0 +1,36 @@
+/* The tile layer creates its own stacking context under the drag shield. */
+.tiles-layer .stream-tile.focus-zoomed { z-index: 900000000 !important; }
+.tiles-layer .stream-tile.dragging {
+  z-index: 950000000 !important;
+  opacity: .78;
+  box-shadow: 0 0 0 2px #4ee4bf, 0 16px 38px #0008;
+  transition: none;
+  will-change: transform;
+}
+.stream-tile .tile-header, .stream-tile .resize-handle { touch-action: none; }
+.stream-tile.is-locked .resize-handle { display: none; }
+.stream-tile.is-locked .tile-header { cursor: default; }
+.stream-tile.is-pip-window { box-shadow: 0 0 0 1px #ffffff30, 0 8px 30px #000a; }
+.drag-shield.active { touch-action: none; }
+.snap-guides .snap-line { background: #4ee4bf; box-shadow: 0 0 8px #4ee4bf80; }
+.lw-drop-preview {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  border: 2px solid #4ee4bf;
+  border-radius: 8px;
+  background: #4ee4bf20;
+  box-shadow: inset 0 0 30px #4ee4bf26;
+}
+.lw-drop-preview span {
+  color: #10221f;
+  background: #4ee4bf;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  padding: 8px 14px;
+  box-shadow: 0 4px 18px #0005;
+}

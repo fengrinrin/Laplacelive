@@ -1,0 +1,358 @@
+<!doctype html><html lang="zh-CN" data-mode="dark" data-preset="ocean"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' https: data:; frame-src 'self' https:;object-src 'none';base-uri 'none'">
+<title>LaplaceLive Pure V1.0 · 多屏直播</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="sidebar.css"><link rel="stylesheet" href="layout.css"><link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="theme/components.css"><link rel="stylesheet" href="theme/pure.css">
+</head>
+<body><div id="app" class="app-root">
+<header id="topbar" class="topbar">
+ <button class="identity" id="brand" title="LaplaceLive Pure V1.0 · 自定义主题" aria-label="LaplaceLive Pure，自定义主题"><b>LaplaceLive</b><em>PURE</em></button>
+ <button id="btn-toggle-sidebar" class="icon-btn" title="房间库 · Ctrl+B" data-icon="sidebar" data-size="18"></button>
+ <form id="quick-open-form" class="quick-open" autocomplete="off"><span data-icon="link"></span><input id="quick-open-input" placeholder="粘贴 B 站房间号、YouTube 链接或 @频道" aria-label="打开并收藏直播间" spellcheck="false"><kbd>Ctrl K</kbd><button type="submit" title="打开并收藏" data-icon="arrow"></button></form>
+ <div class="stretch"></div>
+ <div class="top-actions">
+ <button id="launch-layout" class="tool" data-icon="grid" title="布局"><span>布局</span><i data-icon="down" data-size="13"></i></button>
+ <button id="launch-mix" class="tool" data-icon="sliders" title="混音器"><span>混音</span><i data-icon="down" data-size="13"></i></button>
+ <button id="toggle-chat" class="icon-btn" title="聊天汇总" data-icon="chat" data-size="18"></button>
+ <button id="btn-fullscreen" class="icon-btn" title="全屏沉浸 · F11" data-icon="expand" data-size="18"></button>
+ <button id="theme-toggle" class="tool" title="自定义主题" aria-label="自定义主题" data-icon="palette" data-size="18"><span>主题</span></button>
+ <button id="btn-open-settings" class="icon-btn" title="设置与备份" data-icon="settings" data-size="18"></button>
+ <button id="quick-clear" type="button" class="tool" data-icon="sweep" data-size="18" aria-label="一键清屏" title="一键清屏 · 关闭画布内所有窗口，可撤销" disabled><span>一键清屏</span></button>
+ </div><div class="win-controls"><button id="win-min" class="win-btn" title="最小化" data-icon="minimize"></button><button id="win-max" class="win-btn" title="最大化或还原" data-icon="maximize" data-size="14"></button><button id="win-close" class="win-btn win-close" title="退出" data-icon="close"></button></div>
+</header>
+<div class="main-body">
+ <aside class="sidebar" id="sidebar">
+  <div class="sidebar-tabs">
+   <button class="sidebar-tab active" data-tab="rooms" data-icon="screen">房间库</button>
+   <button class="sidebar-tab" data-tab="following" id="follow-tab" data-icon="heart" title="关注的直播">关注<span id="follow-count" hidden></span></button>
+   <button class="sidebar-tab" data-tab="scenes" data-icon="layers">场景</button>
+  </div>
+  <div class="sidebar-panel active" id="tab-rooms">
+   <div class="sidebar-toolbar"><label class="search-box" data-icon="search"><input id="room-search" placeholder="搜索主播、房间或标题" autocomplete="off"></label><button id="btn-refresh-status" class="icon-btn" title="刷新开播状态" data-icon="refresh"></button></div>
+   <div class="filter-bar" id="platform-filters">
+    <button class="filter-pill active" data-filter="all">全部</button><button class="filter-pill" data-filter="live">直播中</button><button class="filter-pill" data-filter="bilibili">B 站</button><button class="filter-pill" data-filter="youtube">YouTube</button>
+   </div><div class="group-bar" id="group-pills"></div>
+   <div id="room-list" class="room-list"></div>
+   <div class="shelf"><button id="btn-add-room" class="soft" data-icon="plus">添加房间</button><button id="batch-add" data-icon="list" title="批量添加">批量</button><button id="btn-open-all-live" title="打开已开播的房间" data-icon="play"></button></div>
+  </div>
+  <div class="sidebar-panel" id="tab-following">
+   <div class="filter-bar" id="follow-sources">
+    <button class="filter-pill active" data-source="bilibili" aria-pressed="true">B 站关注</button>
+    <button class="filter-pill" data-source="youtube" aria-pressed="false">YT 订阅</button>
+   </div>
+   <div class="sidebar-toolbar">
+    <label class="search-box" data-icon="search"><input id="follow-search" placeholder="搜索主播或直播标题" autocomplete="off"></label>
+    <button id="follow-refresh" class="icon-btn" data-icon="refresh" title="刷新 B 站关注"></button>
+   </div>
+   <div id="follow-status" role="status"></div>
+   <div id="follow-list" class="room-list"></div>
+   <div class="follow-tools" id="follow-bili-tools">
+    <button id="follow-account" data-icon="user" data-size="15">平台账号</button>
+    <span>点击观看 · ☆ 收藏</span>
+   </div>
+   <div id="follow-yt-tools" class="hidden">
+    <details id="follow-help">
+     <summary>首次使用 · 加载订阅扩展</summary>
+     <p>在已登录 YouTube 的 Chrome 或 Edge 扩展管理页开启开发者模式，选择「加载已解压的扩展」，选中下方文件夹。</p>
+     <button id="follow-extension" data-icon="external" data-size="14">打开扩展文件夹</button>
+     <button id="follow-guide" data-icon="list" data-size="14">安装图解</button>
+    </details>
+    <button id="follow-sync" class="soft" data-icon="refresh">同步 YouTube 订阅</button>
+   </div>
+  </div>
+  <div class="sidebar-panel" id="tab-scenes">
+   <div class="scene-save-box"><input id="scene-name-input" maxlength="52" placeholder="新场景名称"><button id="btn-save-scene" class="primary-sm-btn" data-icon="save">保存</button></div>
+   <p class="sidebar-hint">保存当前窗口、布局和声音。切换场景时复用相同的直播间。</p>
+   <div class="scene-list" id="scene-list"></div>
+  </div>
+ </aside>
+ <aside id="rail" class="hidden"></aside>
+ <main class="canvas" id="canvas">
+  <div id="canvas-empty" class="canvas-empty">
+   <div class="welcome">
+    <div class="edition"><i></i> PURE EDITION</div>
+    <h1>LaplaceLive</h1>
+    <p id="welcome-line">喜欢的直播，在同一块画布相遇。</p>
+    <div class="welcome-actions"><button id="start-add" class="btn-primary" data-icon="plus" data-size="18">添加直播间</button><button id="try-demo" class="btn-secondary" data-icon="grid">体验四屏</button></div>
+    <button id="welcome-follows" data-icon="heart" data-size="15">看看谁在直播<span data-icon="arrow" data-size="14"></span></button>
+   </div>
+   <button id="theme-open" data-icon="palette" title="自定义主题">自定义主题</button>
+   <div class="hints"><span><kbd>Ctrl K</kbd> 快速打开</span><span><kbd>Ctrl M</kbd> 静音</span><span><kbd>F11</kbd> 全屏</span></div>
+  </div>
+  <div id="tiles-layer" class="tiles-layer"></div><div id="snap-guides" class="snap-guides"></div><div id="drag-shield" class="drag-shield"></div>
+ </main>
+ <aside id="chat-panel" class="hidden"><header><strong data-icon="chat">聊天汇总</strong><button class="icon-btn" data-icon="close" title="收起聊天" id="chat-close"></button></header><select id="chat-filter" aria-label="聊天来源"></select><div id="chat-feed"></div><small>只读 · 仅显示已接入的实时消息</small></aside>
+</div>
+<footer id="status">
+ <button id="btn-open-auth" data-icon="user" title="管理 B 站和 YouTube 登录">账号</button>
+ <button id="btn-always-on-top" data-icon="pin" title="主程序置顶"></button>
+ <span class="sep"></span><button id="stats" data-icon="chart"><span id="stat-label">播放监控</span></button>
+ <div class="stretch"></div>
+ <button id="status-lock" title="锁定主听窗口 · Ctrl+L"></button>
+ <button id="listen-label"></button>
+ <button id="master-mute" title="全局静音或恢复 · Ctrl+M"></button><input type="range" min="0" max="100" id="master-level" title="总音量"><output id="master-num"></output>
+ <span class="sep"></span><button id="btn-clear-canvas" title="清空画布" data-icon="trash"></button>
+</footer>
+<div id="fullscreen-peek-zone" class="fullscreen-peek-zone"></div>
+<div class="modal-backdrop hidden" id="modal-theme">
+ <section class="modal-card theme-card" role="dialog" aria-modal="true" aria-labelledby="theme-title">
+  <header><h2 id="theme-title" data-icon="palette" data-size="21">自定义主题</h2><button class="icon-btn" data-close-modal="modal-theme" title="取消并关闭" data-icon="close"></button></header>
+  <div class="theme-scroll">
+   <div id="theme-preview"><strong></strong><span></span><i></i></div>
+   <div class="theme-block">
+    <div class="theme-caption">预设风景 <small>切换后会更新背景和强调色</small><label><input id="theme-plain" type="checkbox">纯色背景</label></div>
+    <div class="presets" role="group" aria-label="主题预设">
+     <button data-preset="ocean"><img src="theme/ocean.webp" alt=""><span>蓝湾</span></button>
+     <button data-preset="iris"><img src="theme/iris.webp" alt=""><span>紫夜</span></button>
+     <button data-preset="forest"><img src="theme/forest.webp" alt=""><span>松涧</span></button>
+     <button data-preset="ember"><img src="theme/ember.webp" alt=""><span>暮沙</span></button>
+    </div>
+   </div>
+   <div class="theme-rows">
+    <div><label>外观</label><div class="modes" role="group" aria-label="明暗模式"><button data-mode="light" data-icon="sun">浅色</button><button data-mode="dark" data-icon="moon">深色</button><button data-mode="system" data-icon="screen">跟随系统</button></div></div>
+    <div><label for="theme-accent">强调色</label><div id="swatches"><label title="自选颜色" class="picker"><input type="color" id="theme-accent" aria-label="自选强调色"></label><output id="accent-value" for="theme-accent"></output></div></div>
+    <div><label for="theme-bg-file">背景图片</label><div class="bg-controls"><input hidden id="theme-bg-file" type="file" accept="image/png,image/jpeg,image/webp"><button id="theme-bg-choose" data-icon="plus">选择本地图片</button><button id="theme-bg-remove">恢复预设图</button><small id="theme-bg-state" role="status">PNG、JPG 或 WebP，最大 12 MB</small></div></div>
+    <div><label for="theme-shade">背景压暗</label><div class="shade-controls"><input id="theme-shade" type="range" min="0" max="75" step="1"><output id="shade-value" for="theme-shade"></output><label for="theme-focus">取景</label><select id="theme-focus"><option value="left">靠左</option><option value="center">居中</option><option value="right">靠右</option></select></div></div>
+    <div class="text-entry"><label for="theme-name">首页文字</label><div><input type="text" id="theme-name" maxlength="30" placeholder="LaplaceLive" aria-label="首页标题" autocomplete="off"><input type="text" id="theme-subtitle" maxlength="56" placeholder="留空可隐藏副标题" aria-label="首页副标题" autocomplete="off"></div></div>
+   </div>
+  </div>
+  <footer><button id="theme-reset" data-icon="undo">恢复默认</button><div class="stretch"></div><button id="theme-cancel" data-close-modal="modal-theme" class="btn-secondary">取消</button><button id="theme-save" class="btn-primary">保存主题</button></footer>
+ </section>
+</div>
+<div id="fly-layout" class="fly hidden">
+ <header><strong>画布布局</strong><button id="undo-layout" data-icon="undo" title="撤销上一次布局 · Ctrl+Z">撤销</button></header>
+ <div id="layouts"></div>
+ <div class="line"><label>窗口间距</label><div id="gaps"></div></div>
+ <div class="line"><button id="btn-toggle-snap" data-icon="magnet">磁吸对齐</button><button id="btn-toggle-immersive-headers" data-icon="eye">隐藏标题栏</button></div>
+ <p>拖到另一窗中心交换，拖到画布边缘分屏。按住 Alt 可自由移动。</p>
+</div>
+<div id="fly-mix" class="fly hidden">
+ <header><strong>混音器</strong><button id="lock-mix" data-icon="lock">锁定主听</button></header>
+ <div id="audio-mode-group"><button data-audio-mode="solo">点谁听谁</button><button data-audio-mode="mix">主副音</button><button data-audio-mode="all">同时全开</button><button data-audio-mode="muted">全静音</button></div>
+ <div id="mix-sub" class="line"><label>副窗音量</label><input id="secondary-level" type="range" min="0" max="100"><output></output></div>
+ <div id="mix-rows"></div><div class="line"><label>总音量</label><input id="mix-master" type="range" min="0" max="100"><output></output></div>
+ <p>点耳机选择主听，点小屏幕选择主画面。锁定主听后，操作其他窗口不会切换声音。</p>
+</div>
+<dialog id="confirm-dialog"><form method="dialog"><h3></h3><p></p><div class="modal-footer"><button value="cancel" class="btn-secondary" autofocus>取消</button><button value="ok" class="btn-primary"></button></div></form></dialog>
+<div id="modal-batch" class="modal-backdrop hidden"><div class="modal-card"><div class="modal-header"><h3>批量添加房间</h3><button class="modal-close" data-close-modal="modal-batch">×</button></div>
+<form class="modal-body" id="batch-form"><label class="field"><span>每行一条，最多 50 条。重复房间会自动跳过。</span><textarea id="batch-text" required rows="8" placeholder="B 站房间号或网址&#10;YouTube 链接或 @频道"></textarea></label><label class="field"><span>添加到分组</span><select id="batch-group"></select></label><label class="check-field"><input id="batch-now" type="checkbox">同时打开并平铺</label><div class="modal-footer"><button class="btn-primary" type="submit">添加收藏</button></div></form></div></div>
+<div id="modal-monitor" class="modal-backdrop hidden"><div class="modal-card monitor"><div class="modal-header"><h3>播放监控</h3><button class="modal-close" data-close-modal="modal-monitor">×</button></div><div class="modal-body"><div id="metrics"></div><div id="stat-list"></div><p class="modal-note">CPU 与工作集为应用各进程之和。分辨率和帧率来自可访问的视频元素，缺失时显示横线。</p><div class="modal-footer"><button id="retry-failed" class="btn-secondary" data-icon="refresh">重试异常窗口</button></div></div></div></div>
+    <!-- Add / Edit Room Modal -->
+    <div id="modal-room" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-room-title">添加直播间</h3>
+          <button class="modal-close" data-close-modal="modal-room">✕</button>
+        </div>
+        <form id="room-form" class="modal-body">
+          <input type="hidden" id="rf-id" />
+          <label class="field">
+            <span>直播间链接 / 房间号 / YouTube @频道</span>
+            <input id="rf-input" type="text" required placeholder="例如 12345、live.bilibili.com/6、youtube.com/@NASA" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>自定义备注名（留空则自动拉取主播名）</span>
+            <input id="rf-alias" type="text" placeholder="如：某某某 · 主视角" spellcheck="false" />
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>分组</span>
+              <select id="rf-group"></select>
+            </label>
+            <label class="field">
+              <span>默认显示模式</span>
+              <select id="rf-mode">
+                <option value="danmaku">弹幕（纯净画面+实时弹幕）</option>
+                <option value="chat">侧聊（画面+侧边实时弹幕栏）</option>
+                <option value="pure">纯画（无弹幕纯视频）</option>
+                <option value="original">原页（完整原网页）</option>
+              </select>
+            </label>
+          </div>
+          <label class="check-field"><input id="rf-wait" type="checkbox">未开播时等待，检测到开播再加载</label>
+          <label class="check-field"><input id="rf-notify" type="checkbox">开播时在应用内提醒我</label>
+          <label class="check-field" id="rf-open-now-wrap">
+            <input type="checkbox" id="rf-open-now" checked />
+            <span>保存后立即在画布打开</span>
+          </label>
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" data-close-modal="modal-room">取消</button>
+            <button type="submit" class="btn-primary">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="modal-auth" class="modal-backdrop hidden">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h3>平台账号</h3><button id="btn-check-auth" data-icon="refresh" data-size="14">检测 B 站</button>
+          <button class="modal-close" data-close-modal="modal-auth">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="auth-row">
+            <div class="auth-info">
+              <span class="badge-bili">B站</span>
+              <div>
+                <div class="auth-title">Bilibili 账号</div>
+                <div role="status" id="auth-status-bili" class="auth-status">检测中…</div>
+              </div>
+            </div>
+            <button id="btn-login-bili" class="btn-primary">去登录</button>
+          </div>
+            <button id="account-follow" class="btn-secondary" data-icon="list">查看关注直播</button>
+            <section class="yt-browser-card">
+            <div class="auth-row">
+              <div class="auth-info">
+                <span class="badge-yt">YT</span>
+                <div>
+                  <div class="auth-title">YouTube</div>
+                  <div id="auth-status-yt" class="auth-status">公开直播默认在画布播放，无需登录</div>
+                </div>
+              </div>
+              <button id="btn-login-yt" class="btn-primary" data-icon="external" data-size="14">浏览器登录</button>
+            </div>
+            <label class="yt-browser-choice">另开网页时使用<select id="yt-browser" aria-label="YouTube 浏览器"></select></label>
+              <div class="yt-split-row">
+                <div><strong>订阅直播</strong><p>通过配套扩展同步已加载的直播卡片。</p></div>
+                <button id="account-subs" class="btn-secondary">查看订阅</button>
+              </div>
+            <div class="yt-split-row">
+              <div><strong>浏览器分屏</strong><p id="yt-split-note"></p></div>
+              <button id="yt-split" class="btn-secondary">另开分屏</button>
+            </div>
+          </section>
+          <p class="modal-note" id="yt-feedback" role="status"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>偏好设置</h3>
+          <button class="modal-close" data-close-modal="modal-settings">✕</button>
+        </div>
+        <div class="modal-body">
+          <nav class="pref-tabs"><button class="active">常规</button><button>弹幕</button><button>网络与备份</button><button>快捷键</button></nav>
+          <div class="settings-section">
+            <h4>多窗加载</h4><div class="field-row"><label class="field"><span>性能模式</span>
+            <select id="set-performance"><option value="balanced">均衡 · 3 路并发</option><option value="quality">快速加载 · 4 路并发</option><option value="many">多开 · 2 路并发</option><option value="custom">自定义</option></select></label>
+            <label class="field" id="custom-limit"><span>同时加载窗口数</span><input id="set-limit" type="number" min="1" max="8" step="1"></label></div>
+            <p class="modal-note">多开模式降低后台状态采样频率。视频清晰度仍由平台播放器控制。</p>
+            <label class="check-field"><input id="set-retry" type="checkbox">掉线、卡顿或 YouTube 无首帧时自动重试，最多三次，可取消</label>
+            <h4>界面显示</h4><label class="check-field"><input type="checkbox" id="set-rail">收起房间库后保留头像栏</label><label class="check-field"><input type="checkbox" id="set-status">显示底部状态栏</label>
+            <div class="backup-row"><button id="settings-auth" class="btn-secondary" data-icon="user">账号登录</button><button id="settings-stats" class="btn-secondary" data-icon="chart">播放监控</button></div>
+          </div>
+          <div class="settings-section hidden" data-tab-index="2"><h4>网络代理</h4>
+            <div class="field-row">
+              <label class="field">
+                <span>代理模式</span>
+                <select id="set-proxy-mode">
+                  <option value="system">跟随 Windows 系统代理（推荐）</option>
+                  <option value="custom">自定义代理地址</option>
+                  <option value="direct">直连（不使用代理）</option>
+                </select>
+              </label>
+              <label class="field" id="set-custom-proxy-wrap">
+                <span>自定义代理</span>
+                <input id="set-custom-proxy" type="text" placeholder="协议://主机:端口" spellcheck="false" />
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-section hidden" data-tab-index="1">
+            <h4>默认显示与弹幕体验</h4>
+            <div class="field-row">
+              <label class="field">
+                <span>B站默认模式</span>
+                <select id="set-bili-mode">
+                  <option value="danmaku">弹幕（纯净+实时浮动弹幕）</option>
+                  <option value="chat">侧聊（画面+只读弹幕栏）</option>
+                  <option value="pure">纯画（无弹幕）</option>
+                  <option value="original">原页</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>YouTube 默认模式</span>
+                <select id="set-yt-mode">
+                  <option value="danmaku">弹幕（纯净+实时聊天转弹幕）</option>
+                  <option value="chat">侧聊（画面+只读聊天栏）</option>
+                  <option value="pure">纯画（无弹幕）</option>
+                  <option value="original">原页</option>
+                </select>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>YouTube 弹幕字号 (<span id="lbl-dm-size">18</span>px)</span>
+                <input id="set-dm-size" type="range" min="13" max="28" step="1" />
+              </label>
+              <label class="field">
+                <span>YouTube  弹幕透明度 (<span id="lbl-dm-opacity">90</span>%)</span>
+                <input id="set-dm-opacity" type="range" min="0" max="100" step="5" />
+              </label>
+            </div>
+            <div class="field-row">
+            <label class="field"><span>滚动速度</span><select id="dm-speed"><option value="0.7">舒缓</option><option value="1">标准</option><option value="1.4">快速</option></select></label>
+            <label class="field"><span>显示范围</span><select id="dm-area"><option value="0.25">顶部 25%</option><option value="0.4">顶部 40%</option><option value="0.6">顶部 60%</option><option value="1">全屏</option></select></label>
+            <label class="field"><span>密度</span><select id="dm-density"><option value="0.3">精简</option><option value="0.6">适中</option><option value="1">完整</option></select></label></div>
+            <label class="field"><span>YouTube 浮动弹幕屏蔽词，用逗号或换行分隔</span><textarea rows="2" id="dm-block" maxlength="20000"></textarea></label>
+          </div>
+          <div class="settings-section hidden" data-tab-index="3"><h4>快捷键</h4><p class="modal-note">选中按键框后，按下新的组合键。Ctrl + 数字切换主听，Alt + 数字切换主画面。</p><div id="shortcut-keys"></div><button class="btn-secondary" id="reset-keys">恢复默认按键</button></div>
+          <div class="settings-section hidden" data-tab-index="2">
+            <h4>开播检测与数据备份</h4>
+            <label class="field">
+              <span>自动轮询开播状态间隔</span>
+              <select id="set-poll-interval">
+                <option value="0">关闭自动检测（仅手动刷新）</option>
+                <option value="60">每 60 秒</option>
+                <option value="90">每 90 秒（默认）</option>
+                <option value="180">每 3 分钟</option>
+                <option value="300">每 5 分钟</option>
+              </select>
+            </label>
+            <div class="backup-row">
+              <button id="btn-export-backup" class="btn-secondary">导出完整备份 JSON</button>
+              <button id="btn-import-backup" class="btn-secondary">导入备份 JSON</button>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" data-close-modal="modal-settings">取消</button>
+            <button type="button" id="btn-save-settings" class="btn-primary">保存设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Group Create Modal (lightweight inline prompt replacement) -->
+    <div id="modal-group" class="modal-backdrop hidden">
+      <div class="modal-card modal-xs">
+        <div class="modal-header">
+          <h3>新建分组</h3>
+          <button class="modal-close" data-close-modal="modal-group">✕</button>
+        </div>
+        <form id="group-form" class="modal-body">
+          <label class="field">
+            <span>分组名称</span>
+            <input id="gf-name" type="text" required maxlength="18" placeholder="例如：LOL赛事、深夜电台…" spellcheck="false" />
+          </label>
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" data-close-modal="modal-group">取消</button>
+            <button type="submit" class="btn-primary">创建</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

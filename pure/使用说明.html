@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>LaplaceLive Pure V1.0 · 使用说明</title>
+<style>
+:root{--page:#f3f7fb;--paper:#fff;--ink:#122a48;--body:#415975;--line:#dce6f0;--blue:#1357bd;--tint:#eef5ff;--teal:#087370;--key:#f7faff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--body);font:16px/1.8 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;overflow-wrap:anywhere}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:.23em}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #229cea;outline-offset:4px;border-radius:4px}
+.wrap{width:min(1060px,92%);margin:auto}
+header{background:radial-gradient(ellipse at 84% 35%,#104668 0%,transparent 55%),linear-gradient(120deg,#0f1b36,#103058);color:#f7fbff}
+.bar,.brand,nav,.links,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bar,footer{justify-content:space-between}
+.bar{padding:23px 0;border-bottom:1px solid #ffffff24}
+.brand{gap:10px;font-size:21px;letter-spacing:-.5px;font-weight:700}
+.brand span{font:700 11px/1.8 "Segoe UI",sans-serif;letter-spacing:1.3px;color:#84e7ff;border:1px solid #66eaff66;border-radius:5px;padding:0 6px}
+.brand small{font-size:13px;font-weight:400;letter-spacing:0;color:#abbed5}
+nav{gap:5px 19px;font-size:14px}
+nav a{color:#e4f1ff;text-decoration:none}
+nav a:hover{color:#86edff;text-decoration:underline}
+.hero{display:grid;grid-template-columns:1.18fr 1fr;align-items:center;gap:5%;padding:45px 0}
+.eyebrow{font-size:13px;letter-spacing:.1em;font-weight:600;color:#7eeaff}
+h1,h2,h3,p,figure{margin:0}
+h1{margin:8px 0 16px;font-size:clamp(29px,3.65vw,44px);letter-spacing:-.03em;line-height:1.32}
+.hero p{max-width:30em;color:#c5d8ee}
+.hero b{color:white}
+figure svg{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 18px #0003)}
+figcaption{font-size:14px;text-align:center;color:#c5d8ee;margin-top:12px}
+figcaption b{margin:0 3px}
+main{padding-top:26px}
+section{margin-bottom:18px;scroll-margin:16px;padding:clamp(20px,3vw,36px);border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+h2,h3,strong,dt{color:var(--ink)}
+h2{font-size:23px;line-height:1.45;margin-bottom:18px;display:flex;align-items:center;gap:13px}
+h2::before{content:"";background:linear-gradient(#03c6c8,#3070ff);width:5px;height:21px;border-radius:3px;flex-shrink:0}
+h3{font-size:17px;line-height:1.5;margin-bottom:8px}
+p+p,li+li{margin-top:9px}
+.grid,.pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pair section{margin-bottom:0;min-width:0}
+.pair{margin-bottom:18px}
+.grid article+article{padding-left:24px;border-left:1px solid var(--line)}
+.num{display:block;color:var(--blue);font:600 14px/1.5 "Segoe UI",sans-serif;letter-spacing:.08em;margin-bottom:7px}
+.note{padding:12px 16px;margin-top:18px;background:var(--tint);border-radius:9px;font-size:15px}
+.accounts{display:grid;grid-template-columns:1fr 1.5fr;gap:28px;margin-top:20px}
+.accounts h3{color:var(--teal)}
+ol{margin:0;padding-left:1.45em}
+li::marker{font-weight:600;color:var(--blue)}
+.links{margin-top:14px;gap:10px 18px;font-weight:600;font-size:15px}
+.links a:first-child{border-radius:8px;padding:7px 13px;background:#195bd6;color:white;text-decoration:none}
+.links a:first-child:hover{background:#0944af}
+code,kbd{font:500 .91em/1.6 Consolas,"Microsoft YaHei UI",monospace;color:var(--ink);background:var(--key);border:1px solid var(--line);padding:2px 5px;border-radius:5px}
+code{display:block;padding:8px 11px;overflow-wrap:anywhere;user-select:all}
+kbd{white-space:nowrap;box-shadow:0 1px var(--line)}
+.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:0 42px;margin:0 0 12px}
+.shortcuts div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+dd{margin:0;flex-shrink:0}
+small,.muted,footer{font-size:14px}
+footer{padding:8px 0 34px;gap:8px 18px}
+footer p{max-width:90%}
+@media(prefers-color-scheme:dark){:root{--page:#0a1423;--paper:#122034;--ink:#e5f0ff;--body:#baccdf;--line:#2a405a;--blue:#85bcff;--teal:#75e9de;--key:#192c43;--tint:#192f49}}
+@media(max-width:850px){
+  .hero{gap:28px;grid-template-columns:1fr;padding:32px 0}
+  .hero p{max-width:none}
+  figure{width:min(100%,430px);justify-self:center}
+  .grid,.pair,.accounts,.shortcuts{grid-template-columns:1fr}
+  .accounts,.grid{gap:19px}
+  .grid article+article{padding:0;border:0}
+  .num{display:inline;margin-right:9px}
+  .bar{padding:16px 0;gap:12px}
+  nav{gap:5px 14px}
+}
+@media(max-width:500px){body{font-size:15px}.brand{font-size:19px}h2{font-size:21px}.shortcuts div{flex-wrap:wrap;gap:4px 10px}.wrap{width:93%}figcaption{font-size:13px}}
+@media print{
+  :root{--page:white;--paper:white;--ink:#111;--body:#222;--line:#aaa;--blue:#1552a4;--tint:#f4f6f8;--teal:#076966;--key:white}
+  body{font-size:10pt}.wrap{width:100%}nav,figure,footer a{display:none}
+  .bar,.hero{padding:8px 0}.hero{display:block}.hero p{max-width:none}
+  header,header *,.hero b,.hero p,.brand small,.brand span,.links a:first-child{background:none;color:black}
+  h1{font-size:20pt}h2{font-size:15pt}h3{font-size:12pt}section{padding:14px;break-inside:avoid}
+  .links a:first-child{padding:0;text-decoration:underline}.shortcuts{grid-template-columns:1fr 1fr;gap:0 20px}.shortcuts div{padding:4px 0}
+}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="wrap">
+  <div class="bar">
+    <div class="brand">
+      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 256 256">
+        <linearGradient id="brand" x2=".9" y2="1"><stop stop-color="#229bff"/><stop offset="1" stop-color="#5033d9"/></linearGradient>
+        <rect x="5" y="5" width="246" height="246" rx="58" fill="url(#brand)"/>
+        <path fill="#89f5ff" d="M44 94Q47 80 61 80H69L50 164Q46 181 62 181H170L167 195Q164 209 150 209H41Q22 209 26 190Z"/>
+        <path fill="white" fill-rule="evenodd" d="M89 60Q92 46 106 46H213Q232 46 228 65L208 153Q205 167 191 167H84Q65 167 69 148Z M129 77Q130 66 140 72L185 99Q197 106 185 113L129 142Q118 147 120 136Z"/>
+      </svg>
+      LaplaceLive <span>PURE</span> <small>V1.0</small>
+    </div>
+    <nav aria-label="页内导航"><a href="#start">上手</a><a href="#follow">关注与订阅</a><a href="#theme">主题</a><a href="#backup">备份</a><a href="#keys">快捷键</a><a href="#help">排查</a></nav>
+  </div>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">使用说明 · WINDOWS x64</div>
+      <h1>多路直播，一块画布</h1>
+      <p>完整解压后，双击 <b>LaplaceLive-Pure.exe</b>。保留同目录的文件和子文件夹，无需另装 Node.js。第一次打开，可点「体验四屏」用本地静音样片练习排版。</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 432 217" role="img" aria-label="三窗示意。左侧第 1 路为主画面，右上第 2 路为主听，右下还有第 3 路。">
+        <defs>
+          <linearGradient id="blue" x2=".25" y2="1"><stop stop-color="#164b9a"/><stop offset="1" stop-color="#8ee7ff"/></linearGradient>
+          <linearGradient id="sea" x2=".8" y2=".4"><stop stop-color="#056590"/><stop offset="1" stop-color="#13b6bd"/></linearGradient>
+          <linearGradient id="purple" x2=".8" y2=".8"><stop stop-color="#4241aa"/><stop offset="1" stop-color="#b99df9"/></linearGradient>
+          <clipPath id="main"><rect x="6" y="6" width="274" height="205" rx="13"/></clipPath>
+          <clipPath id="sub"><rect x="289" y="113" width="137" height="98" rx="12"/></clipPath>
+        </defs>
+        <rect x="1" y="1" width="430" height="215" rx="18" fill="#07142b" stroke="#4f7ca7"/>
+        <g clip-path="url(#main)">
+          <rect x="6" y="6" width="274" height="205" fill="url(#blue)"/>
+          <circle cx="178" cy="102" r="37" fill="#fffadf"/>
+          <path fill="#437cc9" d="M6 82L61 116 82 105 133 136 148 122 187 139 254 77 280 80V211H6Z"/>
+          <path fill="#235da8" d="M6 154L113 107 194 152 280 120V211H6Z"/>
+          <path fill="#103d83" d="M6 127L99 165 190 134 280 193V211H6Z"/>
+          <path fill="#0a285d" d="M6 178L69 196 190 162 280 111V211H6Z"/>
+          <rect x="16" y="16" rx="6" width="86" height="26" fill="#071933" opacity=".84"/>
+          <g fill="none" stroke="#fff" stroke-width="1.6"><rect x="25" y="24" width="14" height="9" rx="2"/><path d="M29 36H35"/></g>
+          <text x="46" y="34" fill="white" font-size="13">主画面</text>
+        </g>
+        <rect x="6" y="6" width="274" height="205" rx="13" fill="none" stroke="#66a8ff" stroke-width="2"/>
+        <rect x="289" y="6" width="137" height="98" rx="12" fill="url(#sea)" stroke="#6bfbff" stroke-width="2"/>
+        <rect x="299" y="16" width="74" height="26" rx="6" fill="#063249" opacity=".9"/>
+        <path d="M308 32V29A7 7 0 0 1 322 29V32M308 29H311V35H308ZM322 29H319V35H322Z" fill="none" stroke="#8dffff" stroke-width="1.6" stroke-linejoin="round"/>
+        <text x="329" y="34" fill="white" font-size="13">主听</text>
+        <path d="M306 67V71M314 62V76M322 57V81M330 64V74M338 60V78M346 52V86M354 57V81M362 64V74M370 60V78M378 54V84M386 59V79M394 64V74M402 62V76M410 66V72" stroke="#86ffff" fill="none" stroke-width="4" stroke-linecap="round"/>
+        <g clip-path="url(#sub)">
+          <path fill="url(#purple)" d="M289 113H426V211H289Z"/>
+          <circle cx="397" cy="142" r="14" fill="#ffdfc7"/>
+          <path fill="#6853bf" d="M289 149L328 168 365 151 416 181 426 177V211H289Z"/>
+          <path fill="#403b97" d="M289 191L332 180 348 188 426 157V211H289Z"/>
+          <path fill="#24256d" d="M289 181L362 199 426 181V211H289Z"/>
+        </g>
+      </svg>
+      <figcaption><b>Alt + 1</b> 看第 1 路，<b>Ctrl + 2</b> 听第 2 路</figcaption>
+    </figure>
+  </div>
+</div>
+</header>
+<main class="wrap">
+<section id="start">
+  <h2>打开第一组直播</h2>
+  <div class="grid">
+    <article><h3><span class="num">01</span>添加房间</h3><p>按 <kbd>Ctrl + K</kbd>，输入 B 站房间号、直播链接、YouTube 视频或频道链接、@频道名。回车即打开并收藏。也可点「批量」，每行一个，最多 50 个。</p></article>
+    <article><h3><span class="num">02</span>安排主副窗口</h3><p>在「布局」选择平铺或主屏加侧栏。拖动标题栏到另一窗中央交换，拖到画布边缘分屏。按住 Alt 可自由移动。双击标题栏放大，按 Esc 返回。</p></article>
+    <article><h3><span class="num">03</span>选声音，保存场景</h3><p>打开「混音」，用屏幕图标选主画面，耳机图标选主听。开启「锁定主听」后，点击其他画面也能继续听这一路。到「场景」输入名称，点「保存」。</p></article>
+  </div>
+  <p class="note">顶栏「一键清屏」会立即关闭所有画布窗口，保留收藏和已存场景。误点后可在 8.5 秒内点击提示中的「撤销」。</p>
+</section>
+<section id="follow">
+  <h2>看关注的主播谁在直播</h2>
+  <p>在左栏「关注」搜索主播或标题，点卡片直接观看，点星标加入房间库。关注列表只保留在本次运行中。</p>
+  <div class="accounts">
+    <article>
+      <h3>B 站关注</h3>
+      <ol>
+        <li>打开左下角「账号」，在 Bilibili 一栏点「去登录」。平台确认后登录窗自动关闭，内置播放器共享登录状态。</li>
+        <li>进入「关注 → B 站关注」。默认每 90 秒检测一次，点搜索框旁的刷新按钮可立即更新。</li>
+      </ol>
+      <p>看不到已关注的主播时，先确认对方正在直播，再到「账号」点「检测 B 站」。</p>
+    </article>
+    <article>
+      <h3>YouTube 订阅</h3>
+      <ol>
+        <li>在「关注 → YT 订阅」展开「首次使用 · 加载订阅扩展」，点「安装图解」。用已登录 YouTube 的 Chrome 或 Edge 加载插件，在「账号」里选同一浏览器。</li>
+        <li>点「关注 → YT 订阅 → 同步 YouTube 订阅」。在打开的订阅页向下滚动加载卡片，<strong>两分钟内</strong>点右下角面板的「同步到 LaplaceLive」。</li>
+        <li>每次最多同步 200 条已加载、可识别的在播卡片。插件仅向本机发送主播名、直播标题和视频 ID。新开播的频道需重新同步。</li>
+      </ol>
+      <div class="links"><a href="YouTube%20订阅插件安装说明.html">YouTube 订阅插件安装说明</a><a href="youtube-follow/">插件目录 youtube-follow/</a></div>
+    </article>
+  </div>
+  <p class="note"><strong>只看公开直播？</strong> 直接粘贴链接即可尝试播放，无需插件或 Google 登录。关闭订阅页不影响画布。浏览器里的登录状态不会传入画布，遇到登录、验证或会员限制时，用窗口菜单「在浏览器另开」，在具备权限的账号中观看。</p>
+</section>
+<div class="pair">
+  <section id="theme">
+    <h2>换一张自己喜欢的背景</h2>
+    <p>点右上角调色盘「主题」或左上角字标。选择浅色、深色或跟随系统，再从蓝湾、紫夜、松涧、暮沙四款预设中挑一款。也可勾选「纯色背景」隐藏壁纸。</p>
+    <p>切换预设会替换背景和强调色。选好预设后，可自选颜色、选择本地 PNG、JPEG 或 WebP 图片（不超过 12 MB），用「背景压暗」调遮罩，用「取景」选靠左、居中或靠右。</p>
+    <p>首页标题和副标题都可编辑，副标题留空可隐藏。改动可实时预览，点<strong>「保存主题」</strong>才会应用，点「恢复默认」后也需保存。</p>
+  </section>
+  <section id="backup">
+    <h2>备份或迁移房间库</h2>
+    <p>Pure 使用独立配置。要沿用旧版收藏，先在旧版导出 JSON，再在 Pure 的「设置 → 网络与备份」点「导入备份 JSON」。</p>
+    <p>备份包含房间、分组、场景、当前画布和设置，也包含代理地址，请妥善保管。登录会话、临时关注列表和单独存储的本机主题与壁纸不在其中。</p>
+    <p>导入会替换配置，请先核对摘要。要恢复导入前的状态，可在导入窗口选取下方快照。</p>
+    <p><code>%APPDATA%\laplacelive-pure\livewall-data.json.before-import</code></p>
+  </section>
+</div>
+<section id="keys">
+  <h2>默认快捷键</h2>
+  <dl class="shortcuts">
+    <div><dt>快速打开</dt><dd><kbd>Ctrl + K</kbd></dd></div>
+    <div><dt>展开或收起侧栏</dt><dd><kbd>Ctrl + B</kbd></dd></div>
+    <div><dt>选主画面</dt><dd><kbd>Alt + 1～9</kbd></dd></div>
+    <div><dt>选主听</dt><dd><kbd>Ctrl + 1～9</kbd></dd></div>
+    <div><dt>锁定或解锁主听</dt><dd><kbd>Ctrl + L</kbd></dd></div>
+    <div><dt>全局静音或恢复</dt><dd><kbd>Ctrl + M</kbd></dd></div>
+    <div><dt>切换独听与同时全开</dt><dd><kbd>Ctrl + Shift + A</kbd></dd></div>
+    <div><dt>主画面切换弹幕和纯画</dt><dd><kbd>Ctrl + D</kbd></dd></div>
+    <div><dt>智能布局</dt><dd><kbd>Ctrl + G</kbd></dd></div>
+    <div><dt>撤销上次布局</dt><dd><kbd>Ctrl + Z</kbd></dd></div>
+    <div><dt>刷新主画面</dt><dd><kbd>Ctrl + R</kbd></dd></div>
+    <div><dt>重试异常窗口</dt><dd><kbd>Ctrl + Shift + R</kbd></dd></div>
+    <div><dt>打开场景命名栏</dt><dd><kbd>Ctrl + S</kbd></dd></div>
+    <div><dt>切换全屏 / 退出当前操作</dt><dd><kbd>F11</kbd> / <kbd>Esc</kbd></dd></div>
+  </dl>
+  <p class="muted">可在「设置 → 快捷键」修改常用组合键。数字切换和 Esc 保留。</p>
+</section>
+<section id="help">
+  <h2>画面或声音异常时</h2>
+  <div class="grid">
+    <article><h3>黑屏或一直等首帧</h3><p>切到「原页」看平台提示。可恢复故障默认按 3、10、30 秒重试三次。暂停、原页、下播和等待开播时不会强制重播。检查网络后可单独重试。</p></article>
+    <article><h3>开多窗后卡顿</h3><p>在「设置 → 常规」选「多开」，同时加载两路，其他窗口排队。若播放时仍卡顿，可降低副窗画质，切换到「纯画」或关闭不用的窗口。</p></article>
+    <article><h3>声音重复或串台</h3><p>画布和另开的浏览器各自控制声音，静音其中一边即可。画布内只听一路时，选「点谁听谁」并锁定主听。要保留背景声，选「主副音」并调低副窗音量。</p></article>
+  </div>
+</section>
+</main>
+<footer class="wrap"><p>LaplaceLive Pure V1.0 · 发行包包含项目许可 COPYING、Electron 许可 LICENSE 和 Chromium 第三方声明 LICENSES.chromium.html。</p><a href="#top">回到顶部 ↑</a></footer>
+</body>
+</html>
