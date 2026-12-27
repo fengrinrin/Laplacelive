@@ -1,0 +1,42 @@
+name: Windows V1.0 verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pure/**'
+      - 'milk-green/**'
+      - 'tools/**'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Windows x64 / ${{ matrix.edition }}
+    runs-on: windows-2025
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [pure, milk-green]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and test with a clean Windows profile
+        shell: pwsh
+        run: ./tools/test-windows.ps1 -Edition '${{ matrix.edition }}'
+      - name: Keep the verified portable ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: Windows-${{ matrix.edition }}
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
