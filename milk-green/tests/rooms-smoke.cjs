@@ -90,7 +90,26 @@ async function run() {
     checks.overwritten = state.scenes[0].tiles[0].w === 0.5;
     await click('.toast button');
     checks.reverted = state.scenes[0].tiles[0].w === 1;
-    checks.fits = $('.scene-card-btns').scrollWidth <= $('.scene-card-btns').clientWidth + 1;
+    const buttonsFit = () => [...document.querySelectorAll('.scene-card-btns')].every(row => {
+      const box = row.getBoundingClientRect();
+      return row.clientWidth > 0 && row.scrollWidth <= row.clientWidth + 1 &&
+        row.children.length === 7 && [...row.children].every(btn => {
+          const rect = btn.getBoundingClientRect();
+          return rect.width >= 22 && rect.height >= 22 && rect.left >= box.left - 0.5 &&
+            rect.right <= box.right + 0.5 && rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5;
+        });
+    });
+    checks.fits = buttonsFit();
+    // Exercise a small display with a vertical scrollbar even on wide CI hosts.
+    $('#sidebar').style.transition = 'none';
+    $('#scene-list').style.overflowY = 'scroll';
+    for (const width of [250, 274, 290]) {
+      $('#sidebar').style.setProperty('--sidebar-w', width + 'px');
+      const row = $('.scene-card-btns');
+      if (!buttonsFit()) throw Error('Scene controls exceed ' + row.clientWidth + 'px at ' + width +
+        'px sidebar, measured ' + row.scrollWidth + 'px');
+      checks['sceneWidth' + width] = true;
+    }
     return checks;
   })()`);
   for (const [name, value] of Object.entries(result)) assert.equal(value, true, name + ' ' + JSON.stringify(result));

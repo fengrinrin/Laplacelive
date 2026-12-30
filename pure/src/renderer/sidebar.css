@@ -42,6 +42,13 @@
 #scene-list .scene-card-btns { display: flex; align-items: center; gap: 3px; }
 #scene-list .scene-card-btns .subtle-action-btn { padding: 0 4px; flex: 1 1 40px; min-width: 38px; }
 #scene-list .scene-card-btns .mini-act-btn { flex-shrink: 0; width: 23px; height: 24px; }
+/* Use the available card width after sidebar padding and any scrollbar. */
+#scene-list .scene-card { container-type: inline-size; }
+@container (width < 209px) {
+  #scene-list .scene-card-btns { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+  #scene-list .scene-card-btns .subtle-action-btn { grid-column: span 5; }
+  #scene-list .scene-card-btns .mini-act-btn { grid-column: span 2; width: 100%; height: 26px; }
+}
 #scene-list button:disabled { color: #516166; cursor: default; }
 #scene-list .act-apply { color: #4ee4bf; background: #163934; }
 .library-menu {
