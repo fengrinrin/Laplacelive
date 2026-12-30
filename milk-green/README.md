@@ -1,10 +1,12 @@
-# LaplaceLive 明前奶绿版 V1.0
+# LaplaceLive 明前奶绿版 V1.1
+
+[下载最新版 Windows x64](https://github.com/fengrinrin/Laplacelive/releases/latest/download/LaplaceLive-MilkGreen.zip) · [更新说明和校验文件](https://github.com/fengrinrin/Laplacelive/releases/latest)
 
 LaplaceLive 是 Windows 多屏直播播放器，采用明前奶绿非官方同人主题。你可以同时看 B 站与 YouTube，分别选择主画面和主听窗口。日间主图、应用图标和日间侧栏小人取材于 2025 年 6 月 1 日的围巾常服，夜间主图和小人则换成明前奶黑。插画、图标与小人均为静态同人重绘。造型对照见[明前奶绿设计考据](明前奶绿设计考据.md)。
 
 ## 打开
 
-完整解压后进入 `LaplaceLive-MilkGreen-V1.0` 文件夹，双击 **LaplaceLive.exe**。也可以使用同目录的 `启动LaplaceLive.vbs` 或 `启动LaplaceLive.bat`。便携版无需另外安装 Node.js，请保留完整的程序目录。
+完整解压后进入 `LaplaceLive-MilkGreen-V1.1` 文件夹，双击 **LaplaceLive.exe**。也可以使用同目录的 `启动LaplaceLive.vbs` 或 `启动LaplaceLive.bat`。便携版无需另外安装 Node.js，请保留完整的程序目录。
 
 [图解使用说明](使用说明.html) · [安装 YouTube 订阅插件](YouTube%20订阅插件安装说明.html)
 
@@ -113,7 +115,7 @@ LaplaceLive 不读取浏览器的 Google 凭据，也不把浏览器登录同步
 
 登录回归测试包括 tests/auth-smoke.cjs（模拟 B 站验证结果）、tests/browser-smoke.cjs（三路离线视频，模拟外部进程启动与定位，实际运行 Electron 界面和 IPC）、tests/guest-login-smoke.cjs（匿名联网检查 B 站表单）。分屏定位器源码为 tools/PlaceBrowser.cs，用 .NET Framework 4 的 csc.exe 以 /target:exe /platform:x64 /optimize+ 编译为 src/main/PlaceBrowser.exe。tools/TestBrowserPlacement.cs 可在独立测试桌面验证窗口摆放。
 
-`tests/continuity-smoke.cjs` 是可选的联网回归测试。先按相同编译参数将 `tools/TestBrowserContinuity.cs` 编译成 `TestBrowserContinuity.exe`，放入测试脚本中 `out` 指定的 reports/milk-green/v1.0.0 目录，再用 Electron 运行测试。默认使用 Edge，加 `--chrome` 可测试 Chrome。测试在隔离配置中打开公开的 @NASA 直播，另开并关闭独立测试浏览器，检查画布内同一播放器的页面加载时间、播放时间和视频帧计数。
+`tests/continuity-smoke.cjs` 是可选的联网回归测试。先按相同编译参数将 `tools/TestBrowserContinuity.cs` 编译成 `TestBrowserContinuity.exe`，放入测试脚本中 `out` 指定的 reports/milk-green/v1.1.0 目录，再用 Electron 运行测试。默认使用 Edge，加 `--chrome` 可测试 Chrome。测试在隔离配置中打开公开的 @NASA 直播，另开并关闭独立测试浏览器，检查画布内同一播放器的页面加载时间、播放时间和视频帧计数。
 
 ## 许可与说明
 

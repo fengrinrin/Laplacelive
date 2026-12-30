@@ -99,3 +99,10 @@
 #account-follow{padding:9px 12px;color:var(--accent)}
 #modal-auth .yt-split-row button{flex-shrink:0}
 @media(max-height:610px){#follow-yt-tools{max-height:155px;overflow:auto}#follow-help p{font-size:11px}}
+
+/* Rows in long lists use the fixed pitch supplied by createCardList. */
+.room-list.windowed { display: block; position: relative; overflow-anchor: none; }
+.room-list.windowed > .room-card {
+  position: absolute; left: 0; right: 2px; height: var(--card-height);
+  transition-property: background-color, border-color, box-shadow;
+}

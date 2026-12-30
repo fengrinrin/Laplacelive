@@ -2,7 +2,7 @@
 
 ## 程序
 
-本仓库的项目源代码沿用根目录 LICENSE 所载的 GNU 通用公共许可证第 3 版。Windows 压缩包将这份许可证命名为 COPYING，根目录的 LICENSE 和 LICENSES.chromium.html 分别随 Electron 和 Chromium 组件提供。对应的源代码、构建脚本和依赖锁定文件随 [V1.0 源码](https://github.com/fengrinrin/Laplacelive/tree/V1.0) 提供。
+本仓库的项目源代码沿用根目录 LICENSE 所载的 GNU 通用公共许可证第 3 版。Windows 压缩包将这份许可证命名为 COPYING，根目录的 LICENSE 和 LICENSES.chromium.html 分别随 Electron 和 Chromium 组件提供。对应的源代码、构建脚本和依赖锁定文件随 [V1.1 源码](https://github.com/fengrinrin/Laplacelive/tree/V1.1) 提供。
 
 ## Pure
 

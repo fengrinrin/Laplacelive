@@ -8,13 +8,14 @@ param(
 )
 $ErrorActionPreference='Stop'
 $isPure=$Edition -eq 'pure'
-if(!$TargetName){$TargetName=if($isPure){'LaplaceLive-Pure-V1.0'}else{'LaplaceLive-MilkGreen-V1.0'}}
+$paths=& (Join-Path $PSScriptRoot 'bundle-paths.ps1') -Edition $Edition -TargetName $TargetName
+$TargetName=$paths.Folder
 $project=Join-Path (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path $Edition
 $base=Split-Path -Parent $project
-$version=(Get-Content -LiteralPath (Join-Path $project 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+$version=$paths.Version
 $qa=Join-Path $base "reports\$Edition\v$version"
-$dir=Join-Path $base "dist\$TargetName"
-$archive="$dir.zip"
+$dir=$paths.ApplicationDirectory
+$archive=$paths.Archive
 $destination=Join-Path $qa ('解压复核 '+(Get-Date -Format yyyyMMdd-HHmmss))
 $target=Join-Path $destination $TargetName
 if (Test-Path -LiteralPath $destination) { throw 'Please use a fresh output directory' }
@@ -25,6 +26,8 @@ function Compare-ReleaseFile([string]$Left,[string]$Right) {
     throw "Content mismatch for $Left"
   }
 }
+$appInfo=Get-Content -LiteralPath (Join-Path $target 'resources/app/package.json') -Raw |ConvertFrom-Json
+if ($appInfo.version -ne $version -or $appInfo.name -ne "laplacelive-$Edition"){throw 'ZIP edition/version mismatch'}
 $files=@(Get-ChildItem -LiteralPath $dir -File -Recurse -Force)
 if($files.Count -ne @(Get-ChildItem -LiteralPath $destination -File -Recurse -Force).Count){throw 'ZIP file count mismatch'}
 foreach($file in $files){
@@ -49,7 +52,7 @@ if($isPure -and (Test-Path (Join-Path $target 'resources/app/src/renderer/floris
 $exe=Join-Path $target $(if($isPure){'LaplaceLive-Pure.exe'}else{'LaplaceLive.exe'})
 $proc=Start-Process -FilePath $exe -WorkingDirectory $target -ArgumentList '--self-test' -PassThru -Wait -WindowStyle Hidden
 if($proc.ExitCode -ne 0){throw "Self-test failed: $($proc.ExitCode)"}
-$result=[ordered]@{version=$version;archive=[IO.Path]::GetFileName($archive);sha256=(Get-FileHash -LiteralPath $archive).Hash;bytes=(Get-Item -LiteralPath $archive).Length;matchedFiles=$files.Count;extractedTo=$target;binarySelfTest=$proc.ExitCode}
+$result=[ordered]@{version=$version;archive=[IO.Path]::GetFileName($archive);sha256=(Get-FileHash -LiteralPath $archive).Hash;bytes=(Get-Item -LiteralPath $archive).Length;matchedFiles=$files.Count;builtFrom=$dir;extractedTo=$target;binarySelfTest=$proc.ExitCode}
 $result | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $qa 'release-verification.json') -Encoding UTF8
 $result
 

@@ -68,8 +68,12 @@ export function initFlowerShop(){
     const live=inFeed || status?.state==='live';
     const mounted=state.workspace.tiles.some(isClerk);
     $('florist-visit').classList.toggle('on-air',live);
-    $('florist-live').textContent=(live?'直播中 · ':'')+(mounted?'定位画面':'进入直播间');
-    $('postcard-visit').lastChild.textContent=mounted?'定位到明前奶绿的画面':'进入明前奶绿直播间';
+    // Other rooms can refresh hundreds of times without changing the shortcut.
+    const badge=$('florist-live'),action=$('postcard-visit').lastChild;
+    const label=(live?'直播中 · ':'')+(mounted?'定位画面':'进入直播间');
+    if(badge.textContent!==label)badge.textContent=label;
+    const title=mounted?'定位到明前奶绿的画面':'进入明前奶绿直播间';
+    if(action.textContent!==title)action.textContent=title;
   }
   window.addEventListener('lw:rooms',update);
   window.addEventListener('lw:layout',update);

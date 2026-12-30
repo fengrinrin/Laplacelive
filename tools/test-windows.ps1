@@ -43,7 +43,7 @@ try {
   if($verified.binarySelfTest -ne 0 -or !(Test-Path -LiteralPath $target)){throw 'The verified extract is missing.'}
   $electron=(Resolve-Path './node_modules/.bin/electron.cmd').Path
   $theme=if($Edition -eq 'pure'){'pure'}else{'florist'}
-  $cases=@($theme,'yt-extension','following','auth','browser','reconnect','smoke')
+  $cases=@($theme,'rooms','library','yt-extension','following','auth','browser','reconnect','smoke')
   if($Edition -eq 'pure'){$cases+='appearance'}
   foreach($name in $cases) {
     $file=if($name -eq 'smoke'){'tests/smoke.cjs'}else{"tests/$name-smoke.cjs"}
@@ -51,7 +51,7 @@ try {
   }
   Invoke-Check 'scale100' $electron @("tests/$theme-smoke.cjs","--package-dir=$target",'--standard-scale')
   if($Edition -eq 'pure'){
-    Invoke-Check 'restart' 'node' @('tests/restart-smoke.cjs',(Join-Path $root "dist/$([IO.Path]::GetFileName($target))"),$target)
+    Invoke-Check 'restart' 'node' @('tests/restart-smoke.cjs',$verified.builtFrom,$target)
   }
   Invoke-Check 'privacy' 'node' @('../tools/privacy-scan.cjs','--runtime','node_modules/electron/dist',$target)
   if($Online){

@@ -9,8 +9,8 @@ contextBridge.exposeInMainWorld('liveWall', {
   }),
   onNotice: cb=>ipcRenderer.on('app:notice',(_e,msg)=>cb(msg)),
   getStore: () => ipcRenderer.invoke('store:get'),
-  updateStore: (patch) => ipcRenderer.invoke('store:update', patch),
-  replaceSection: (section, value) => ipcRenderer.invoke('store:replaceSection', { section, value }),
+  updateStore: (patch, reply) => ipcRenderer.invoke('store:update', patch, reply),
+  replaceSection: (section, value, reply) => ipcRenderer.invoke('store:replaceSection', { section, value, reply }),
   exportBackup: () => ipcRenderer.invoke('store:export'),
   importBackup: () => ipcRenderer.invoke('store:import'),
 

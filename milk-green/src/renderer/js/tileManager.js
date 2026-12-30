@@ -279,10 +279,19 @@ export function mountTile(tile) {
   let protectedPage = false;
   let lastInteraction = -Infinity;
   let lastButtonState;
+  let paintedAudible, appliedMute;
+  const volumeOutput = menu.querySelector('output');
+  function setGuestMute(muted) {
+    if (appliedMute === muted) return;
+    try {
+      wv.setAudioMuted(muted);
+      appliedMute = muted;
+    } catch { appliedMute = undefined; }
+  }
 
-  function send(channel, payload) {
+  function send(channel, ...args) {
     if (!ready || !wv) return;
-    try { wv.send(channel, payload)?.catch(() => {}); } catch { /* navigated during send */ }
+    try { wv.send(channel, ...args)?.catch(() => {}); } catch { /* navigated during send */ }
   }
 
   function release() {
@@ -410,7 +419,9 @@ export function mountTile(tile) {
   function configureGuest() {
     if (!ready) return;
     const audible = isTileAudible(tile);
-    try { wv.setAudioMuted(!audible); } catch {}
+    // A newly navigated or recovered guest must always receive the current mute.
+    appliedMute = undefined;
+    setGuestMute(!audible);
     send('lw:config', {
       ...playerPrefs(), mode: tile.mode, volume: effectiveVolume(tile), hostAudioMuted: !audible
     });
@@ -634,16 +645,18 @@ export function mountTile(tile) {
       applyTileElementRect(el, tile);
     },
     applyAudioState(audible, volume) {
-      el.classList.toggle('audio-active', audible);
-      control(mute, audible ? '静音此窗' : '开启此窗声音', audible, audible ? 'volume' : 'muted');
-      mute.classList.toggle('muted-btn', !audible);
+      if (paintedAudible !== audible) {
+        el.classList.toggle('audio-active', audible);
+        control(mute, audible ? '静音此窗' : '开启此窗声音', audible, audible ? 'volume' : 'muted');
+        mute.classList.toggle('muted-btn', !audible);
+        paintedAudible = audible;
+      }
       const value = String(Math.round(level(tile.volume) * 100));
       sliders.forEach(slider => { if (slider.value !== value) slider.value = value; });
-      menu.querySelector('output').textContent = value + '%';
+      if (volumeOutput.textContent !== value + '%') volumeOutput.textContent = value + '%';
       if (!ready) return;
-      try { wv.setAudioMuted(!audible); } catch {}
-      send('lw:set-volume', volume);
-      send('lw:set-host-muted', !audible);
+      setGuestMute(!audible);
+      send('lw:set-volume', volume, !audible);
     },
     updateTitle(text) {
       tile.title = String(text || tile.roomKey).slice(0, 180);

@@ -1,5 +1,5 @@
 // Offline Electron UI/IPC test. Only the account probe is simulated. No account data.
-// Run node_modules/.bin/electron tests/auth-smoke.cjs [--package-dir=../dist/LaplaceLive-MilkGreen-V1.0]
+// Run node_modules/.bin/electron tests/auth-smoke.cjs [--package-dir=../dist/V1.1/LaplaceLive-MilkGreen-V1.1]
 'use strict';
 const { app, BrowserWindow, session } = require('electron');
 const fs = require('node:fs');

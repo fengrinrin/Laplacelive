@@ -16,7 +16,6 @@ let openEditModalFn;
 let openGroupModalFn;
 let currentMenu;
 let renderTimer;
-const cardCache = new WeakMap();
 const delivery = new WeakMap();
 const roomQueue = [];
 let activeRequests = 0;
@@ -51,15 +50,39 @@ function actionBtn(symbol, title, cls, action) {
 }
 
 function openMenu(anchor, items) {
-  currentMenu?.remove();
+  currentMenu?.close();
   const menu = document.createElement('div');
-  currentMenu = menu;
+  const owner = anchor.closest('.room-card');
+  const list = owner?.parentElement;
+  const initialOffset = list?.scrollTop;
+  const onScroll = () => {
+    if (list.scrollTop !== initialOffset) close(menu.contains(document.activeElement));
+  };
+  function close(restore = false) {
+    list?.removeEventListener('scroll', onScroll);
+    menu.remove();
+    if (currentMenu?.el !== menu) return;
+    currentMenu = null;
+    if (!restore) return;
+    if (!list) return anchor.focus();
+    // The status poll may have replaced the row while the menu was open.
+    // Scrolling can also unmount it completely; don't jump back on dismissal.
+    const bounds = list.getBoundingClientRect();
+    const visible = [...list.querySelectorAll('.room-card')].filter(card => {
+      const rect = card.getBoundingClientRect();
+      return rect.bottom > bounds.top && rect.top < bounds.bottom;
+    });
+    const original = visible.find(card => card.dataset.roomId === owner.dataset.roomId);
+    const trigger = original && owner !== anchor ? original.querySelector('.act-more') : original;
+    (trigger || visible[Math.floor(visible.length / 2)] || byId('room-search'))?.focus({preventScroll:true});
+  }
+  currentMenu = {el:menu, close};
+  list?.addEventListener('scroll', onScroll, {passive:true});
   menu.className = 'library-menu';
   menu.setAttribute('role', 'menu');
   for (const [symbol, label, action, disabled] of items) {
     const button = actionBtn(symbol, label, symbol === 'trash' ? 'danger' : '', () => {
-      menu.remove();
-      currentMenu = null;
+      close();
       return action();
     });
     button.setAttribute('role', 'menuitem');
@@ -73,9 +96,7 @@ function openMenu(anchor, items) {
   menu.style.top = Math.max(6, Math.min(rect.bottom + 5, window.innerHeight - menu.offsetHeight - 6)) + 'px';
   menu.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
-      menu.remove();
-      currentMenu = null;
-      anchor.focus();
+      close(true);
       event.stopPropagation();
     }
   });
@@ -113,9 +134,113 @@ function undoToast(message, run) {
   showToast(message, 'info', 8500, { label: '撤销', run: () => runAction(run) });
 }
 
-function currentTile(room) {
-  return state.workspace.tiles.find(t => t.platform === room.platform && t.roomKey === room.roomKey);
+// Large lists retain only the visible cards plus overscan. A single spacer
+// preserves the scrollbar. Keep both tab-entry points and the focused card
+// with its neighbours mounted even when scrolling far away with the mouse.
+export function createCardList(root, keyOf, {height=80, gap=6, padding=0, selector='.room-card'}={}) {
+  const pitch = height + gap, threshold = 48;
+  const spacer = document.createElement('div');
+  spacer.setAttribute('aria-hidden', 'true');
+  root.setAttribute('role', selector === 'button' ? 'group' : 'list');
+  root.style.setProperty('--card-height', height + 'px');
+  let rows = [], build, cache = new Map(), start, end;
+  let offset = 0, viewport = 600;
+  function paint(force) {
+    if (!rows.length) return;
+    const virtual = rows.length > threshold;
+    if (virtual && root.clientHeight) {
+      viewport = root.clientHeight;
+      offset = root.scrollTop;
+    }
+    const first = virtual ? Math.floor(Math.min(offset, Math.max(0, rows.length * pitch - viewport)) / pitch) : 0;
+    const from = Math.max(0, first - 4);
+    const to = virtual ? Math.min(rows.length, first + Math.ceil(viewport / pitch) + 5) : rows.length;
+    if (!force && start === from && end === to) return;
+    start = from;
+    end = to;
+    const focus = document.activeElement;
+    const active = root.contains(focus) && focus.closest(selector);
+    const activeKey = active?.dataset?.cardKey;
+    const indices = new Set([0, rows.length - 1]);
+    for (let i = start; i < end; i++) indices.add(i);
+    if (active && virtual) {
+      const index = force ? rows.findIndex(row => keyOf(row) === activeKey) : Number(active.getAttribute('aria-posinset')) - 1;
+      if (index >= 0) {
+        for (let i = Math.max(0,index-1); i <= Math.min(rows.length-1,index+1); i++) indices.add(i);
+      }
+    }
+    root.classList.toggle('windowed', virtual);
+    const nodes = [];
+    if (virtual) {
+      spacer.style.height = (rows.length * pitch - gap) + 'px';
+      nodes.push(spacer);
+    }
+    const next = new Map();
+    for (const i of [...indices].sort((a,b) => a-b)) {
+      const row = rows[i], key = keyOf(row);
+      const entry = build(row, cache.get(key));
+      next.set(key, entry);
+      const el = entry.el;
+      if (el.dataset.cardKey !== key) {
+        el.dataset.cardKey = key;
+        if (selector !== 'button') el.setAttribute('role', 'listitem');
+      }
+      if (entry.index !== i || entry.virtual !== virtual) {
+        el.style.top = virtual ? (padding + i * pitch) + 'px' : '';
+        el.setAttribute('aria-posinset', i + 1);
+        entry.index = i;
+        entry.virtual = virtual;
+      }
+      if (entry.size !== rows.length) {
+        el.setAttribute('aria-setsize', rows.length);
+        entry.size = rows.length;
+      }
+      nodes.push(el);
+    }
+    cache = next;
+    // Remove stale nodes first so replacing one row never moves the entire tail.
+    const keep = new Set(nodes);
+    for (const el of [...root.children]) if (!keep.has(el)) el.remove();
+    let cursor = root.firstChild;
+    for (const el of nodes) {
+      if (el === cursor) cursor = cursor.nextSibling;
+      else if (el.parentNode === root && root.moveBefore) root.moveBefore(el, cursor);
+      else root.insertBefore(el, cursor);
+    }
+    if (active && document.activeElement !== focus) {
+      const replacement = next.get(activeKey)?.el;
+      const action = [...focus.classList].find(cls => cls.startsWith('act-') || cls.startsWith('follow-'));
+      const target = action ? replacement?.querySelector('.' + action + ':not(:disabled)') : replacement;
+      (target || replacement?.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+    }
+  }
+  const onScroll = () => { if (rows.length > threshold) paint(false); };
+  root.addEventListener('scroll', onScroll, {passive:true});
+  // Ensure native Tab / Shift+Tab never jump across an unmounted range,
+  // even if Chromium has not yet delivered a matching scroll event.
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || rows.length <= threshold) return;
+    const card = event.target.closest(selector);
+    if (!card) return;
+    const adjacent = event.shiftKey ? card.previousElementSibling : card.nextElementSibling;
+    const target = Number(card.getAttribute('aria-posinset')) + (event.shiftKey ? -1 : 1);
+    if (target > 0 && target <= rows.length && Number(adjacent?.getAttribute('aria-posinset')) !== target) paint(true);
+  });
+  new ResizeObserver(onScroll).observe(root);
+  return (items, render, empty) => {
+    rows = items;
+    build = render;
+    if (rows.length) return paint(true);
+    cache.clear();
+    offset = 0;
+    root.classList.remove('windowed');
+    root.replaceChildren(empty);
+  };
 }
+
+let library;
+const roomKey = r => r.platform + '/' + r.roomKey;
+const names = new Intl.Collator('zh-CN', { numeric: true });
 
 function formatOnline(num) {
   if (!num || num <= 0) return '';
@@ -126,10 +251,7 @@ export function initSidebar({ onOpenEditModal, onOpenGroupModal }) {
   openEditModalFn = onOpenEditModal;
   openGroupModalFn = onOpenGroupModal;
   document.addEventListener('pointerdown', event => {
-    if (currentMenu && !currentMenu.contains(event.target)) {
-      currentMenu.remove();
-      currentMenu = null;
-    }
+    if (currentMenu && !currentMenu.el.contains(event.target)) currentMenu.close();
   }, true);
   for (const tab of document.querySelectorAll('.sidebar-tab')) {
     tab.addEventListener('click', () => {
@@ -287,26 +409,46 @@ async function chooseSort(mode) {
   renderRoomList();
 }
 
-export function getFilteredRooms() {
+// Reuse a name ordering through status-only updates. Match both object
+// identity and the displayed label: room objects can be edited in place.
+let nameOrder;
+function sortedNames(pinned, others) {
+  const input = pinned.concat(others);
+  if (nameOrder?.split === pinned.length && nameOrder.input.length === input.length &&
+    input.every((room,i) => nameOrder.input[i] === room && nameOrder.labels[i] === getRoomDisplayName(room))) {
+    return nameOrder.sorted.slice();
+  }
+  const labels = input.map(getRoomDisplayName);
+  const order = input.map((_,i) => i);
+  order.sort((a,b) => Number(a >= pinned.length) - Number(b >= pinned.length) || names.compare(labels[a], labels[b]));
+  const sorted = order.map(i => input[i]);
+  nameOrder = {input, labels, sorted, split:pinned.length};
+  return sorted.slice();
+}
+
+export function getFilteredRooms(opened = new Map(state.workspace.tiles.map(t => [roomKey(t),t]))) {
   const { searchQuery, filterMode, groupFilter, liveStatuses } = state.runtime;
-  const list = state.rooms.filter(room => {
+  const sort = sortOrder();
+  const byPlatform = filterMode === 'bilibili' || filterMode === 'youtube';
+  // Smart order is a stable partition by pin, live and open flags.
+  const buckets = Array.from({length:8}, () => []);
+  for (const room of state.rooms) {
     const st = liveStatuses[room.id];
-    if (filterMode === 'live' && st?.state !== 'live') return false;
-    if (['bilibili', 'youtube'].includes(filterMode) && room.platform !== filterMode) return false;
-    if (groupFilter !== 'all' && (room.groupId || 'default') !== groupFilter) return false;
-    if (!searchQuery) return true;
-    return [room.alias, room.displayId, room.roomKey, room.cachedStreamer, room.cachedTitle, st?.streamer, st?.title]
-      .filter(Boolean).join(' ').toLowerCase().includes(searchQuery);
-  });
-  const opened = new Set(state.workspace.tiles.map(t => t.platform + '/' + t.roomKey));
-  const score = r => (liveStatuses[r.id]?.state === 'live' ? 2 : 0) + Number(opened.has(r.platform + '/' + r.roomKey));
-  return list.sort((a, b) => {
-    const byPin = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
-    if (byPin) return byPin;
-    if (sortOrder() === 'smart') return score(b) - score(a);
-    if (sortOrder() === 'name') return getRoomDisplayName(a).localeCompare(getRoomDisplayName(b), 'zh-CN', { numeric: true });
-    return 0;
-  });
+    if (filterMode === 'live' && st?.state !== 'live') continue;
+    if (byPlatform && room.platform !== filterMode) continue;
+    if (groupFilter !== 'all' && (room.groupId || 'default') !== groupFilter) continue;
+    if (searchQuery && ![room.alias, room.displayId, room.roomKey, room.cachedStreamer,
+      room.cachedTitle, st?.streamer, st?.title].filter(Boolean).join(' ').toLowerCase().includes(searchQuery)) continue;
+    let bucket = room.pinned ? 0 : 4;
+    if (sort === 'smart') {
+      if (st?.state !== 'live') bucket += 2;
+      if (!opened.has(roomKey(room))) bucket++;
+    }
+    buckets[bucket].push(room);
+  }
+  if (sort === 'name') return sortedNames(buckets[0], buckets[4]);
+  nameOrder = null;
+  return [].concat(...buckets);
 }
 
 async function moveRoom(room, other) {
@@ -409,7 +551,7 @@ function roomMenu(room, anchor) {
   ]);
 }
 
-function roomCard(room, st, tile) {
+function roomCard(room, st, tile, cached) {
   const name = getRoomDisplayName(room);
   const avatar = st?.avatar || room.cachedAvatar;
   const live = st?.state === 'live';
@@ -417,12 +559,13 @@ function roomCard(room, st, tile) {
     st?.title || room.cachedTitle || room.displayId || room.roomKey;
   const stamp = JSON.stringify([name, title, room.platform, room.roomKey, room.pinned, room.notify, avatar,
     st?.state, st?.broadcastState, st?.online, tile?.id, st?.error]);
+  if (cached?.room === room && cached.stamp === stamp && cached.time === st?.lastSuccessAt) return cached;
   const checked = st?.lastSuccessAt ? '上次确认 ' + new Date(st.lastSuccessAt).toLocaleTimeString() : '';
   const hint = [name, title, st?.error, checked, '点击打开，或拖到画布'].filter(Boolean).join('\n');
-  const cached = cardCache.get(room);
-  if (cached?.stamp === stamp) {
+  if (cached?.room === room && cached.stamp === stamp) {
+    cached.time = st?.lastSuccessAt;
     if (cached.el.title !== hint) cached.el.title = hint;
-    return cached.el;
+    return cached;
   }
   const card = textNode('div', 'room-card' + (live ? ' is-live' : '') + (tile ? ' is-open' : ''), '');
   card.dataset.roomId = room.id;
@@ -479,19 +622,23 @@ function roomCard(room, st, tile) {
     event.preventDefault();
     roomMenu(room, card);
   });
-  cardCache.set(room, { stamp, el: card });
-  return card;
+  return { room, stamp, time: st?.lastSuccessAt, el: card };
 }
 
 export function renderRoomList() {
+  clearTimeout(renderTimer);
+  renderTimer = null;
   window.dispatchEvent(new CustomEvent('lw:rooms'));
   const root = byId('room-list');
   if (!root) return;
-  const list = getFilteredRooms();
+  library ??= createCardList(root, room => room.id);
+  const opened = new Map(state.workspace.tiles.map(t => [roomKey(t),t]));
+  const list = getFilteredRooms(opened);
   const count = byId('library-count');
   const toolbar = byId('library-sort')?.parentElement;
   if (toolbar) toolbar.hidden = !state.rooms.length;
-  if (count) count.textContent = '显示 ' + list.length + ' / ' + state.rooms.length + ' 个收藏';
+  const summary = '显示 ' + list.length + ' / ' + state.rooms.length + ' 个收藏';
+  if (count && count.textContent !== summary) count.textContent = summary;
   if (!list.length) {
     const empty = textNode('div', 'list-empty library-empty', '');
     if (state.rooms.length) empty.append(textNode('span', '', '没有匹配的直播间'));
@@ -499,21 +646,9 @@ export function renderRoomList() {
       empty.innerHTML = icon('star', 23);
       empty.append(textNode('strong', '', '还没有收藏'), textNode('span', '', '在顶部输入房间号或直播链接，打开后自动收藏。'));
     }
-    root.replaceChildren(empty);
-    return;
+    return library(list, null, empty);
   }
-  // Preserve nodes under the pointer when a different room's status arrives.
-  let cursor = root.firstChild;
-  for (const room of list) {
-    const card = roomCard(room, state.runtime.liveStatuses[room.id], currentTile(room));
-    if (card === cursor) cursor = cursor.nextSibling;
-    else root.insertBefore(card, cursor);
-  }
-  while (cursor) {
-    const next = cursor.nextSibling;
-    cursor.remove();
-    cursor = next;
-  }
+  library(list, (room, cached) => roomCard(room, state.runtime.liveStatuses[room.id], opened.get(roomKey(room)), cached));
 }
 
 export function captureScene() {

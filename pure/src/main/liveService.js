@@ -177,7 +177,23 @@ async function readBody(resp, format) {
   return format === 'json' ? JSON.parse(text) : text;
 }
 
-async function request(session, url, format, timeoutMs) {
+// Only coalesce concurrent reads of a canonical URL. The room library and
+// the subscriptions tab may request the same stream at the same time.
+// Keep the proxy/cookie partition boundary and never reuse a completed result.
+const requests = new WeakMap();
+function request(session, url, format, timeoutMs) {
+  if (!session) return readRemote(session, url, format, timeoutMs);
+  let pending = requests.get(session);
+  if (!pending) requests.set(session, pending = new Map());
+  const key = format + ':' + timeoutMs + ':' + url;
+  if (!pending.has(key)) {
+    const job = readRemote(session, url, format, timeoutMs).finally(() => pending.delete(key));
+    pending.set(key, job);
+  }
+  return pending.get(key);
+}
+
+async function readRemote(session, url, format, timeoutMs) {
   return withDeadline(timeoutMs, async (signal) => {
     const headers = {
       'User-Agent': session?.getUserAgent?.() || CHROME_UA,

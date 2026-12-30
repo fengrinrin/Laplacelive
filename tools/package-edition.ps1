@@ -98,17 +98,14 @@ namespace LiveWall {
 }
 
 $isPure = $Edition -eq 'pure'
-if (!$TargetName) { $TargetName=if($isPure){'LaplaceLive-Pure-V1.0'}else{'LaplaceLive-MilkGreen-V1.0'} }
-if ($TargetName -match '[. ]$|^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])([.]|$)') {
-    throw "Invalid Windows bundle name: $TargetName"
-}
+$paths = & (Join-Path $PSScriptRoot 'bundle-paths.ps1') -Edition $Edition -TargetName $TargetName
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).ProviderPath
 $project = Join-Path $repo $Edition
 if (-not $RuntimePath) { $RuntimePath = Join-Path $project 'node_modules\electron\dist' }
 $runtime = (Resolve-Path -LiteralPath $RuntimePath).ProviderPath
-$dist = Join-Path (Split-Path -Parent $project) 'dist'
-$output = Join-Path $dist $TargetName
-$zip = Join-Path $dist ($TargetName + '.zip')
+$dist = $paths.Dist
+$output = $paths.ApplicationDirectory
+$zip = $paths.Archive
 $exeName = if($isPure){'LaplaceLive-Pure.exe'}else{'LaplaceLive.exe'}
 
 # Reserve a new destination. Existing builds, including partial ones, stay intact.
@@ -191,7 +188,7 @@ Confirm-BundleFiles $source $sourceFiles
 Confirm-BundleFiles $extension $extensionFiles
 
 $manifest = Get-Content -LiteralPath (Join-Path $project 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($manifest.main -ne 'src/main/main.js' -or $manifest.version -ne '1.0.0') {
+if ($manifest.main -ne 'src/main/main.js' -or $manifest.version -ne $paths.Version) {
     throw 'Unexpected application entry point or release version.'
 }
 $runtimeVersion = (Get-Content -Raw -LiteralPath (Join-Path $runtime 'version')).Trim()

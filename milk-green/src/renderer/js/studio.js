@@ -1,3 +1,4 @@
+import {createCardList} from './sidebar.js';
 import {state,showToast,scheduleWorkspaceSave,getRoomDisplayName} from './state.js';
 import {setAudioMode,toggleMasterMute,selectAudio,toggleAudioLock,setTileVolume,toggleTileMute,setLevel,isTileAudible} from './audioEngine.js';
 import {applyLayout,undoLayout,canUndoLayout,setMainTile} from './layoutEngine.js';
@@ -18,11 +19,13 @@ function button(name,title,action){
 }
 function paintControl(el,symbol,title,selected){
   if(el.dataset.symbol!==symbol){el.innerHTML=icon(symbol);el.dataset.symbol=symbol}
-  if(title)el.title=title;
+  if(title&&el.title!==title)el.title=title;
   active(el,selected);
 }
+function setText(el,text){if(el.textContent!==text)el.textContent=text}
+function setDisabled(el,value){if(el.disabled!==value)el.disabled=value}
 function slider(el,v){
-  el.value=String(percent(v));el.nextElementSibling.textContent=el.value+'%';
+  if(el.valueAsNumber!==percent(v))el.value=String(percent(v));setText(el.nextElementSibling,el.value+'%');
 }
 const layouts=[
  ['smart','智能','0,0,28,28 31,0,15,13 31,16,15,12'],
@@ -44,27 +47,53 @@ function refreshPanel(){
   $('app').classList.toggle('immersive-headers',w.immersiveHeaders);
   active($('btn-toggle-immersive-headers'),w.immersiveHeaders);active($('btn-toggle-snap'),w.snapEnabled);
   active($('btn-always-on-top'),state.settings.alwaysOnTop);
-  $('btn-clear-canvas').disabled=!w.tiles.length;
-  $('quick-clear').disabled=!w.tiles.length;
-  $('undo-layout').disabled=!canUndoLayout();
+  setDisabled($('btn-clear-canvas'),!w.tiles.length);
+  setDisabled($('quick-clear'),!w.tiles.length);
+  setDisabled($('undo-layout'),!canUndoLayout());
   for(const el of $('layouts').children)active(el,el.dataset.kind===w.layoutKind);
   for(const el of $('gaps').children)active(el,Number(el.dataset.gap)===w.gap);
   if(visible('rail'))renderRail();
   refreshAudio();
 }
+// The compact rail shares scrolling and keyboard navigation with the library.
+// Rebuild the index only after room edits. Selection only visits mounted buttons.
+let drawRail,railSource,railDirty=true,railActive=new Set();
+function railButton(room,cached){
+  if(!room)return cached||{el:button('plus','添加房间',()=>$('btn-add-room').click())};
+  const entry=cached||{el:document.createElement('button')};
+  const b=entry.el,label=getRoomDisplayName(room);
+  const src=state.runtime.liveStatuses[room.id]?.avatar||room.cachedAvatar||'';
+  if(!cached){b.type='button';b.onclick=()=>openRoomOnCanvas(entry.room)}
+  entry.room=room;
+  if(entry.label!==label){
+    b.title=label;b.setAttribute('aria-label',label);
+    if(!src)b.textContent=label.slice(0,1);
+    else if(entry.src===src)b.firstChild.alt=label[0];
+  }
+  if(entry.src!==src){
+    if(src){
+      const img=document.createElement('img');
+      img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.alt=label[0];img.src=src;
+      b.replaceChildren(img);
+    }else if(entry.src)b.textContent=label.slice(0,1);
+    entry.src=src;
+  }
+  entry.label=label;
+  active(b,railActive.has(room.id));
+  return entry;
+}
 function renderRail(){
   if(!visible('rail'))return;
   const rail=$('rail');
-  rail.replaceChildren(button('plus','添加房间',()=>$('btn-add-room').click()));
-  for(const room of state.rooms){
-    const label=getRoomDisplayName(room);
-    const b=button('user',label,()=>openRoomOnCanvas(room));
-    const image=state.runtime.liveStatuses[room.id]?.avatar||room.cachedAvatar;
-    if(image){
-      const img=document.createElement('img');img.src=image;img.referrerPolicy='no-referrer';img.alt=label[0];
-      b.replaceChildren(img);
-    }else b.textContent=label.slice(0,1);
-    active(b,tiles().some(t=>t.roomId===room.id));rail.append(b);
+  const open=new Set(tiles().map(t=>t.roomId).filter(Boolean));
+  const changed=open.size!==railActive.size||[...open].some(id=>!railActive.has(id));
+  railActive=open;
+  if(railDirty||railSource!==state.rooms){
+    drawRail??=createCardList(rail,room=>room?.id||'',{height:33,gap:12,padding:12,selector:'button'});
+    drawRail([null,...state.rooms],railButton);
+    railDirty=false;railSource=state.rooms;
+  }else if(changed){
+    for(const b of rail.querySelectorAll('button'))active(b,open.has(b.dataset.cardKey));
   }
 }
 function mixRows(){
@@ -86,7 +115,7 @@ function mixRows(){
   }
   tiles().forEach((t,i)=>{
     const [main,listen,title,mute,vol]=root.children[i].children;
-    title.textContent=t.title;title.title=t.title;vol.title=t.title+' 音量';
+    setText(title,t.title);if(title.title!==t.title){title.title=t.title;vol.title=t.title+' 音量'}
     active(main,t.id===ws().mainTileId);active(listen,t.id===ws().activeAudioTileId);
     paintControl(mute,isTileAudible(t)?'volume':'muted','切换此窗声音',isTileAudible(t));slider(vol,t.volume);
   });
@@ -95,7 +124,7 @@ function refreshAudio(){
   const w=ws();
   const muted=w.audioMode==='muted';
   const label={solo:'主听',muted:'已静音',mix:'主副音',all:'同时全开'}[w.audioMode];
-  $('listen-label').textContent=label+(['solo','mix'].includes(w.audioMode)?'  ·  '+(find(w.activeAudioTileId)?.title||'未选择'):'');
+  setText($('listen-label'),label+(['solo','mix'].includes(w.audioMode)?'  ·  '+(find(w.activeAudioTileId)?.title||'未选择'):''));
   paintControl($('status-lock'),w.audioLocked?'lock':'unlock','锁定主听',w.audioLocked);
   paintControl($('master-mute'),muted||!w.masterVolume?'muted':'volume','全局静音或恢复',muted);
   slider($('master-level'),w.masterVolume);
@@ -124,7 +153,7 @@ export function lock(){
 const statusNames={queued:'排队',loading:'连接中','first-frame':'等待首帧',playing:'播放中',paused:'已暂停',waiting:'等待开播',buffering:'缓冲中',ended:'已结束',failed:'失败'};
 async function monitor(){
   const stats=getPlaybackStats();
-  $('stat-label').textContent=stats.length?stats.filter(s=>s.status==='playing').length+' / '+stats.length+' 路播放中':'播放监控';
+  setText($('stat-label'),stats.length?stats.filter(s=>s.status==='playing').length+' / '+stats.length+' 路播放中':'播放监控');
   if(!visible('modal-monitor'))return;
   const m=await window.liveWall.getMetrics();
   $('metrics').replaceChildren();
@@ -142,28 +171,62 @@ async function monitor(){
   row(['窗口','状态','分辨率','FPS','丢帧']);
   for(const s of stats)row([find(s.id)?.title,statusNames[s.status]||'—',s.width?s.width+'×'+s.height:'—',s.fps??'—',s.dropped??'—']);
 }
+// A message stays in the 180-entry history even when hidden by the current filter.
+// Rebuild only when the selected source, title, or sender color has changed.
+let chatSequence=0,renderedThrough=0,chatMatch,senders=[],options=[];
+function senderList(){
+  return tiles().map(({id,title})=>({id,title}));
+}
+function sameSenders(snapshot){
+  return snapshot.length===tiles().length&&snapshot.every((s,i)=>s.id===tiles()[i].id&&s.title===tiles()[i].title);
+}
 function renderChat(){
   if(!state.runtime.chatOpen)return;
   const id=$('chat-filter').value;
   const match=id==='main'?ws().mainTileId:id==='listen'?ws().activeAudioTileId:id;
+  const rebuild=match!==chatMatch||!sameSenders(senders);
+  if(!rebuild&&renderedThrough===chatSequence)return;
   const feed=$('chat-feed');
-  const follow=feed.scrollHeight-feed.scrollTop-feed.clientHeight<40;
-  feed.replaceChildren();
-  for(const msg of messages){
-    const tile=find(msg.id);
-    if(!tile||(match&&tile.id!==match))continue;
-    const p=document.createElement('p'),b=document.createElement('b');
-    b.textContent=tile.title;b.style.color='var(--sender-'+(tiles().indexOf(tile)%5)+')';
-    p.append(b,msg.text);if(msg.isSuperChat)p.className='paid';feed.append(p);
+  const pending=[];
+  for(let i=messages.length-1;i>=0;i--){
+    const msg=messages[i];
+    if(!rebuild&&msg.seq<=renderedThrough)break;
+    if(match&&msg.id!==match)continue;
+    const index=tiles().findIndex(t=>t.id===msg.id);
+    if(index>=0)pending.push({msg,index});
   }
-  if(!feed.children.length)feed.textContent='等待新消息。部分页面需要切换到弹幕或侧聊模式，示例窗口仅展示本地画面。';
+  renderedThrough=chatSequence;
+  const oldest=messages[0]?.seq??Infinity;
+  if(!rebuild&&!pending.length&&!(feed.firstElementChild?.messageSeq<oldest))return;
+  const follow=feed.scrollHeight-feed.scrollTop-feed.clientHeight<40;
+  if(rebuild){
+    chatMatch=match;senders=senderList();feed.replaceChildren();
+  }else{
+    while(feed.firstElementChild?.messageSeq<oldest)feed.firstElementChild.remove();
+  }
+  if(pending.length){
+    if(!feed.firstElementChild)feed.replaceChildren();
+    const fragment=document.createDocumentFragment();
+    for(const {msg,index} of pending.reverse()){
+      const p=document.createElement('p'),b=document.createElement('b');
+      b.textContent=tiles()[index].title;b.style.color='var(--sender-'+(index%5)+')';
+      p.messageSeq=msg.seq;
+      p.append(b,msg.text);if(msg.isSuperChat)p.className='paid';fragment.append(p);
+    }
+    feed.append(fragment);
+  }
+  if(!feed.firstElementChild)feed.textContent='等待新消息。部分页面需要切换到弹幕或侧聊模式，示例窗口仅展示本地画面。';
   if(follow)feed.scrollTop=feed.scrollHeight;
 }
 function chatOptions(){
-  const el=$('chat-filter'),v=el.value;
-  el.replaceChildren(new Option('所有直播间',''),new Option('跟随主画面','main'),new Option('跟随主听','listen'));
-  for(const tile of tiles())el.add(new Option(tile.title,tile.id));
-  el.value=v;if(el.selectedIndex<0)el.selectedIndex=0;
+  const el=$('chat-filter');
+  if(el.options.length<3||!sameSenders(options)){
+    const v=el.value;
+    options=senderList();
+    el.replaceChildren(new Option('所有直播间',''),new Option('跟随主画面','main'),new Option('跟随主听','listen'));
+    for(const tile of options)el.add(new Option(tile.title,tile.id));
+    el.value=v;if(el.selectedIndex<0)el.selectedIndex=0;
+  }
   renderChat();
 }
 function toggleChat(){
@@ -174,7 +237,7 @@ function toggleChat(){
   }else state.runtime.chatOpen=!state.runtime.chatOpen;
   active($('toggle-chat'),state.runtime.chatOpen);
   $('chat-panel').classList.toggle('hidden',!state.runtime.chatOpen);
-  if(!state.runtime.chatOpen)messages.length=0;
+  if(!state.runtime.chatOpen){messages.length=0;chatMatch=undefined;senders=[];$('chat-feed').replaceChildren()}
   chatOptions();broadcastDanmakuPrefs();refreshPanel();
 }
 export function bindStudio(){
@@ -231,11 +294,11 @@ export function bindStudio(){
   let chatTimer=null;
   window.addEventListener('lw:chat',e=>{
     if(!state.runtime.chatOpen)return;
-    messages.push(e.detail);if(messages.length>180)messages.shift();
+    messages.push({...e.detail,seq:++chatSequence});if(messages.length>180)messages.shift();
     if(!chatTimer)chatTimer=setTimeout(()=>{chatTimer=null;renderChat()},180);
   });
   window.addEventListener('lw:audio',()=>{refreshAudio();if($('chat-filter').value==='listen')renderChat()});
-  window.addEventListener('lw:rooms',renderRail);
+  window.addEventListener('lw:rooms',()=>{railDirty=true;renderRail()});
   window.addEventListener('lw:layout',()=>{refreshPanel();chatOptions();monitor()});
   window.addEventListener('lw:prefs',refreshPanel);
   window.addEventListener('resize',refreshPanel);

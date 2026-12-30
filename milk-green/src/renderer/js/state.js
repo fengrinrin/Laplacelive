@@ -37,11 +37,11 @@ export async function flushWorkspace(){
     try {await job} finally {if(pending===job)pending=null}
   }else if(pending) await pending;
 }
-export const saveRooms=()=>window.liveWall.replaceSection('rooms',state.rooms);
-export const saveGroups=()=>window.liveWall.replaceSection('groups',state.groups);
-export const saveScenes=()=>window.liveWall.replaceSection('scenes',state.scenes);
+export const saveRooms=()=>window.liveWall.replaceSection('rooms',state.rooms,'ack');
+export const saveGroups=()=>window.liveWall.replaceSection('groups',state.groups,'ack');
+export const saveScenes=()=>window.liveWall.replaceSection('scenes',state.scenes,'ack');
 export async function saveSettings(patch){
-  const updated=await window.liveWall.updateStore({settings:patch});
+  const updated=await window.liveWall.updateStore({settings:patch},'settings');
   Object.assign(state.settings,updated?.settings||patch);
   return updated;
 }

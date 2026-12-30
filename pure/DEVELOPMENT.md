@@ -15,24 +15,24 @@ npm run smoke
 npm start
 ```
 
-关闭开发窗口后运行打包和校验。脚本按文件清单复制资源，在仓库根目录的 `dist/` 下生成应用目录和 ZIP 文件。已存在同名构建时指定新的 TargetName，两条命令用同一个名称。
+关闭开发窗口后运行打包和校验。脚本按文件清单复制资源，在仓库根目录的 `dist/V1.1/` 下生成应用目录和 ZIP 文件。已存在同名构建时指定新的 TargetName，两条命令用同一个名称。
 
 ```powershell
 .\tools\package.ps1
 .\tools\verify-release.ps1
 ```
 
-校验脚本会在仓库根目录的 `reports/pure/v1.0.0/` 下创建独立解压目录，再对比 SHA-256 并运行便携版自检。下列检查在隔离的 Chromium 配置中运行，不依赖个人账户。主题测试覆盖系统缩放和 100% 缩放。
+校验脚本会在仓库根目录的 `reports/pure/v1.1.0/` 下创建独立解压目录，再对比 SHA-256 并运行便携版自检。下列检查在隔离的 Chromium 配置中运行，不依赖个人账户。主题测试覆盖系统缩放和 100% 缩放。
 
 ```powershell
-$release = (Get-Content -Raw -Encoding UTF8 ..\reports\pure\v1.0.0\release-verification.json | ConvertFrom-Json).extractedTo
+$release = (Get-Content -Raw -Encoding UTF8 ..\reports\pure\v1.1.0\release-verification.json | ConvertFrom-Json).extractedTo
 foreach ($test in 'pure','appearance','following','yt-extension','auth','browser','reconnect') {
     & .\node_modules\.bin\electron.cmd "tests/$test-smoke.cjs" "--package-dir=$release"
     if ($LASTEXITCODE -ne 0) { throw "检查未通过 $test" }
 }
 & .\node_modules\.bin\electron.cmd tests/pure-smoke.cjs "--package-dir=$release" --standard-scale
 & .\node_modules\.bin\electron.cmd tests/smoke.cjs "--package-dir=$release"
-node tests/restart-smoke.cjs ..\dist\LaplaceLive-Pure-V1.0 $release
+node tests/restart-smoke.cjs ..\dist\V1.1\LaplaceLive-Pure-V1.1 $release
 ```
 
 ## 辅助程序和素材
@@ -52,7 +52,7 @@ pwsh -STA -File .\tools\pure-icon.ps1
 `tests/guest-login-smoke.cjs` 检查 B 站游客登录表单和取消流程。`tests/continuity-smoke.cjs` 使用临时配置和独立的浏览器窗口测试公开 YouTube 直播，比较关闭测试窗口前后的播放时间、帧数及播放器标识。要求本机已安装 Edge，且能访问对应平台。这些检查不验证个人订阅列表或会员内容。
 
 ```powershell
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /optimize+ /out:..\reports\pure\v1.0.0\TestBrowserContinuity.exe tools\TestBrowserContinuity.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /optimize+ /out:..\reports\pure\v1.1.0\TestBrowserContinuity.exe tools\TestBrowserContinuity.cs
 & .\node_modules\.bin\electron.cmd tests/guest-login-smoke.cjs "--package-dir=$release"
 & .\node_modules\.bin\electron.cmd tests/continuity-smoke.cjs "--package-dir=$release"
 ```

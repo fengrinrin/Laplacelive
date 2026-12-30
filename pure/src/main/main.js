@@ -102,7 +102,7 @@ function createMainWindow() {
     backgroundColor:'#10151e',
     frame: false,
     titleBarStyle: 'hidden',
-    title: 'LaplaceLive Pure V1.0 · 多屏直播画布',
+    title: 'LaplaceLive Pure V1.1 · 多屏直播画布',
     webPreferences: {
       preload: path.join(__dirname, '../preload/appPreload.js'),
       contextIsolation: true,
@@ -185,7 +185,7 @@ function registerIPC() {
   });
   handle('store:get', () => store.getAll());
 
-  handle('store:update', async (_e, patch) => {
+  handle('store:update', async (_e, patch, reply) => {
     const updated = store.update(patch);
     if (patch?.settings && ('proxyMode' in patch.settings || 'customProxy' in patch.settings)) {
       await applyProxySettings(updated.settings);
@@ -193,11 +193,13 @@ function registerIPC() {
     if (patch?.settings && 'alwaysOnTop' in patch.settings && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.setAlwaysOnTop(Boolean(patch.settings.alwaysOnTop), 'floating');
     }
-    return updated;
+    // Settings callers need normalized settings only. Legacy callers keep the full result.
+    return reply === 'settings' ? { settings: updated.settings } : updated;
   });
 
-  handle('store:replaceSection', (_e, { section, value }) => {
-    return store.replaceSection(section, value);
+  handle('store:replaceSection', (_e, { section, value, reply }) => {
+    const saved = store.replaceSection(section, value);
+    return reply === 'ack' ? true : saved;
   });
 
   handle('store:export', async () => {

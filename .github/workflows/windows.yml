@@ -1,4 +1,4 @@
-name: Windows V1.0 verification
+name: Windows verification
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Windows-${{ matrix.edition }}
-          path: dist/*.zip
+          path: dist/*/LaplaceLive-*.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 5

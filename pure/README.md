@@ -1,10 +1,12 @@
-# LaplaceLive Pure V1.0
+# LaplaceLive Pure V1.1
+
+[下载最新版 Windows x64](https://github.com/fengrinrin/Laplacelive/releases/latest/download/LaplaceLive-Pure.zip) · [更新说明和校验文件](https://github.com/fengrinrin/Laplacelive/releases/latest)
 
 在 Windows 上同时观看 B 站和 YouTube，独立选择主画面和主听窗口。第一次使用请打开 [图解使用说明](使用说明.html)。只想看公开直播，可以直接从顶部输入框开始。
 
 ## 打开程序
 
-完整解压 Windows x64 发行包，进入 `LaplaceLive-Pure-V1.0`，双击 **LaplaceLive-Pure.exe**。同目录的 `启动LaplaceLive-Pure.bat` 和 `启动LaplaceLive-Pure.vbs` 也能启动程序。保留同目录的资源、动态库和子文件夹，无需另装 Node.js。观看直播和查询开播状态需要能访问对应平台。「体验四屏」使用本地静音样片，可离线试排版。
+完整解压 Windows x64 发行包，进入 `LaplaceLive-Pure-V1.1`，双击 **LaplaceLive-Pure.exe**。同目录的 `启动LaplaceLive-Pure.bat` 和 `启动LaplaceLive-Pure.vbs` 也能启动程序。保留同目录的资源、动态库和子文件夹，无需另装 Node.js。观看直播和查询开播状态需要能访问对应平台。「体验四屏」使用本地静音样片，可离线试排版。
 
 Pure 使用独立的 `%APPDATA%\laplacelive-pure` 配置目录。新用户的房间库、场景和画布均为空，网络默认跟随系统设置，未预填自定义代理。已有 Pure 配置会继续使用。两款应用的配置和内置 B 站登录会话互相独立。需要从明前奶绿版沿用收藏时，先在该版导出备份，再到 Pure 导入，最后重新登录 B 站。
 

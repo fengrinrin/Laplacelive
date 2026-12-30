@@ -75,20 +75,23 @@ function oneOf(value, allowed, fallback, label) {
 function list(values, max, label, transform) {
   if (!Array.isArray(values) || values.length > max) fail(label + '数量或内容');
   const seen = new Set();
-  return values.map(raw => {
-    const item = transform(obj(raw, label));
+  return Array.from(values, (raw, index) => {
+    const item = transform(obj(raw, label), index);
     if (seen.has(item.id)) fail(label + '中重复的标识');
     seen.add(item.id);
     return item;
   });
 }
 
-function parseSource(entry, allowDemo) {
+function parseSource(entry, allowDemo, previous) {
   const { platform, roomKey, url } = entry;
   if (allowDemo && platform === 'demo' && entry.demo === true && typeof roomKey === 'string' &&
       /^[1-9]$/.test(roomKey) && url === 'demo:' + roomKey) return { platform, roomKey, url, demo: true };
   if (typeof url !== 'string' || !/^https?:\/\/[^\s]+$/.test(url) || entry.demo) fail('直播间地址');
-  const parsed = parseRoomInput(url);
+  // Reuse only an exact canonical identity from this store's last validated snapshot.
+  // Import and preview always parse independently.
+  const parsed = previous && previous.platform === platform && previous.roomKey === roomKey &&
+    previous.url === url ? previous : parseRoomInput(url);
   if (!parsed || parsed.platform !== platform || typeof roomKey !== 'string') fail('平台和直播间地址');
   // Older releases kept leading zeros and percent-encoded channel names.
   let legacyKey = roomKey;
@@ -97,28 +100,30 @@ function parseSource(entry, allowDemo) {
     try { legacyKey = decodeURIComponent(roomKey).normalize('NFC'); } catch { fail('频道标识'); }
   }
   if (parsed.roomKey !== legacyKey) fail('房间标识与链接是否一致');
-  return { platform, roomKey: parsed.roomKey, url: parsed.url };
+  const source = { platform, roomKey: parsed.roomKey, url: parsed.url };
+  if (!allowDemo) {
+    source.displayId = parsed.displayId;
+    source.isChannelLive = Boolean(parsed.isChannelLive);
+  }
+  return source;
 }
 
-function cleanRoom(room, groupIds) {
-  const source = parseSource(room, false);
-  const descriptor = parseRoomInput(source.url);
+function cleanRoom(room, groupIds, previous) {
   return {
-    id: id(room.id), ...source,
-    displayId: descriptor.displayId, isChannelLive: Boolean(descriptor.isChannelLive),
+    id: id(room.id), ...parseSource(room, false, previous),
     groupId: groupIds.has(room.groupId) ? room.groupId : 'default',
     alias: string(room.alias, 500, '房间名称'), defaultMode: oneOf(room.defaultMode, modes, 'danmaku', '房间模式'),
     cachedStreamer: string(room.cachedStreamer, 1024, '主播名'), cachedTitle: string(room.cachedTitle, 4096, '标题'),
-    cachedAvatar: safeImageURL(room.cachedAvatar),
+    cachedAvatar: previous && room.cachedAvatar === previous.cachedAvatar ? previous.cachedAvatar : safeImageURL(room.cachedAvatar),
     lastVolume: numeric(room.lastVolume, 0, 1, 1, '房间音量'),
     notify: flag(room.notify), waitForLive: flag(room.waitForLive), pinned: flag(room.pinned)
   };
 }
 
-function cleanTile(tile) {
+function cleanTile(tile, previous) {
   return {
     id: id(tile.id), roomId: tile.roomId == null ? null : id(tile.roomId),
-    ...parseSource(tile, true), title: string(tile.title, 4096, '窗口标题'),
+    ...parseSource(tile, true, previous), title: string(tile.title, 4096, '窗口标题'),
     customAlias: flag(tile.customAlias), pinnedTop: flag(tile.pinnedTop), locked: flag(tile.locked),
     x: numeric(tile.x, 0, 1, 0, '窗口位置'), y: numeric(tile.y, 0, 1, 0, '窗口位置'),
     w: numeric(tile.w, 0.00001, 1, 0.5, '窗口尺寸'), h: numeric(tile.h, 0.00001, 1, 0.5, '窗口尺寸'),
@@ -127,9 +132,9 @@ function cleanTile(tile) {
   };
 }
 
-function cleanCanvas(raw, scene) {
+function cleanCanvas(raw, scene, previous) {
   obj(raw, '画布格式');
-  const tiles = list(raw.tiles, 100, '窗口', cleanTile);
+  const tiles = list(raw.tiles, 100, '窗口', (tile, i) => cleanTile(tile, previous?.tiles[i]));
   const ids = new Set(tiles.map(t => t.id));
   const canvas = {
     tiles, audioMode: oneOf(raw.audioMode, audioModes, 'solo', '声音模式'),
@@ -195,16 +200,69 @@ function cleanSettings(raw) {
   };
 }
 
-function normalize(data) {
-  const groups = list(data.groups, 500, '分组', g => ({ id: id(g.id), name: name(g.name, '分组名称') }));
-  if (!groups.some(g => g.id === 'default')) groups.unshift({ ...DEFAULT_DATA.groups[0] });
-  const groupIds = new Set(groups.map(g => g.id));
+function normalize(data, previous) {
+  // Only an unchanged reference to a frozen section may skip validation.
+  const same = key => previous && data[key] === previous[key];
+  let groups = data.groups;
+  if (!same('groups')) {
+    groups = list(groups, 500, '分组', g => ({ id: id(g.id), name: name(g.name, '分组名称') }));
+    if (!groups.some(g => g.id === 'default')) groups.unshift({ ...DEFAULT_DATA.groups[0] });
+  }
+  let rooms = data.rooms;
+  if (!same('rooms') || !same('groups')) {
+    const groupIds = new Set(groups.map(g => g.id));
+    rooms = same('rooms')
+      ? rooms.map(room => groupIds.has(room.groupId) ? room : { ...room, groupId: 'default' })
+      : list(rooms, 5000, '收藏房间', (room, i) => cleanRoom(room, groupIds, previous?.rooms[i]));
+  }
   return {
-    version: 2, groups,
-    rooms: list(data.rooms, 5000, '收藏房间', room => cleanRoom(room, groupIds)),
-    scenes: list(data.scenes, 500, '场景', scene => cleanCanvas(scene, true)),
-    workspace: cleanCanvas(data.workspace, false), settings: cleanSettings(data.settings)
+    version: 2, groups, rooms,
+    scenes: same('scenes') ? data.scenes
+      : list(data.scenes, 500, '场景', (scene, i) => cleanCanvas(scene, true, previous?.scenes[i])),
+    workspace: same('workspace') ? data.workspace : cleanCanvas(data.workspace, false, previous?.workspace),
+    settings: same('settings') ? data.settings : cleanSettings(data.settings)
   };
+}
+
+// Committed sections are shared across updates. IPC callers still get ordinary
+// mutable structured clones. Never freeze the caller's own input.
+function freezeSnapshot(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) freezeSnapshot(value[key]);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+// Encode only changed sections, with exactly the same indentation as v2.
+// Views into one buffer keep memory bounded to one serialized snapshot between
+// commits. The entire buffer can go straight to the atomic backup writer.
+function encodeSnapshot(next, previous, cache) {
+  const keys = Object.keys(next);
+  let changed = !cache;
+  let length = 0;
+  const parts = keys.map((key, i) => {
+    const old = cache?.parts[key];
+    if (previous && next[key] === previous[key]) {
+      length += old.length;
+      return old;
+    }
+    const property = JSON.stringify({ [key]: next[key] }, null, 2).slice(2, -2);
+    const part = Buffer.from((i ? ',\n' : '{\n') + property + (i === keys.length - 1 ? '\n}' : ''));
+    length += part.length;
+    if (!changed && !part.equals(old)) changed = true;
+    return part;
+  });
+  if (previous && length > MAX_BACKUP_BYTES) fail('保存数据大小（上限 16 MB）');
+  if (!changed) return cache;
+  const bytes = Buffer.concat(parts, length);
+  let offset = 0;
+  const views = {};
+  for (let i = 0; i < keys.length; i++) {
+    views[keys[i]] = bytes.subarray(offset, offset + parts[i].length);
+    offset += parts[i].length;
+  }
+  return { bytes, parts: views };
 }
 
 function readBackup(jsonStr, base) {
@@ -239,7 +297,9 @@ class AppStore {
     this.filePath = path.join(directory, 'livewall-data.json');
     this.recoveryNotice = '';
     this._archiveMain = false;
-    this.data = this._load();
+    this.data = freezeSnapshot(this._load());
+    this._needsRepair = Boolean(this.recoveryNotice);
+    this._encoded = null;
   }
 
   _load() {
@@ -248,7 +308,7 @@ class AppStore {
       if (!fs.existsSync(file)) continue;
       try {
         if (fs.statSync(file).size > MAX_BACKUP_BYTES) fail('文件大小');
-        const result = readBackup(fs.readFileSync(file, 'utf8'), DEFAULT_DATA);
+        const result = readBackup(fs.readFileSync(file).toString('utf8'), DEFAULT_DATA);
         if (file !== this.filePath) this.recoveryNotice = '已从本地备份恢复，原始异常文件将保留。';
         return result;
       } catch {
@@ -257,23 +317,31 @@ class AppStore {
       }
     }
     if (recovered) this.recoveryNotice = '未找到可用的本地备份，已载入默认设置并保留异常文件。';
-    return structuredClone(DEFAULT_DATA);
+    return normalize(DEFAULT_DATA);
   }
 
   _commit(candidate, importing = false) {
-    const next = JSON.stringify(candidate, null, 2);
-    if (Buffer.byteLength(next) > MAX_BACKUP_BYTES) fail('保存数据大小（上限 16 MB）');
-    const previous = JSON.stringify(this.data, null, 2);
+    this._encoded ??= encodeSnapshot(this.data);
+    const next = encodeSnapshot(candidate, this.data, this._encoded);
+    // A missing primary needs recreation even on a no-op. Surface other I/O
+    // errors instead of treating an inaccessible file as a missing profile.
+    const write = next !== this._encoded || this._needsRepair ||
+      !fs.statSync(this.filePath, { throwIfNoEntry: false });
+    if (!write && !importing) return this.data;
+    const previous = this._encoded.bytes;
     if (this._archiveMain && fs.existsSync(this.filePath)) {
       fs.copyFileSync(this.filePath, this.filePath + '.damaged-' + Date.now(), fs.constants.COPYFILE_EXCL);
       this._archiveMain = false;
     }
     if (importing) atomicWrite(this.filePath + '.before-import', previous);
-    if (previous !== next || !fs.existsSync(this.filePath) || this.recoveryNotice) {
+    if (write) {
       atomicWrite(this.filePath + '.bak', previous);
-      atomicWrite(this.filePath, next);
+      atomicWrite(this.filePath, next.bytes);
     }
-    this.data = candidate;
+    // Publish the new snapshot and its cache only after both atomic writes succeed.
+    this.data = freezeSnapshot(candidate);
+    this._encoded = next;
+    this._needsRepair = false;
     return this.data;
   }
 
@@ -288,12 +356,12 @@ class AppStore {
         data[key] = { ...data[key], ...obj(value, '设置') };
       } else data[key] = value;
     }
-    return this._commit(normalize(data));
+    return this._commit(normalize(data, this.data));
   }
 
   replaceSection(section, value) {
     if (!sections.includes(section)) fail('保存范围');
-    return this._commit(normalize({ ...this.data, [section]: value }))[section];
+    return this._commit(normalize({ ...this.data, [section]: value }, this.data))[section];
   }
 
   exportJSON() {

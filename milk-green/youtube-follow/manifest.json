@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LaplaceLive YouTube 订阅",
   "description": "从 LaplaceLive 打开 YouTube 订阅页。点击同步后，将已加载的在播卡片发回本机。",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "host_permissions": ["http://127.0.0.1/*"],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:*/livewall/v1/subscriptions"

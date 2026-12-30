@@ -17,7 +17,9 @@ async function run() {
     width: 1220, height: 800, show: false,
     webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false }
   });
-  await win.loadFile(path.resolve(__dirname, '../src/renderer/index.html'));
+  const target=process.argv.find(x=>x.startsWith('--package-dir='));
+  const root=target?path.resolve(target.slice(14),'resources/app'):path.resolve(__dirname,'..');
+  await win.loadFile(path.join(root,'src/renderer/index.html'));
   const result = await win.webContents.executeJavaScript(`(async () => {
     const { state } = await import('./js/state.js');
     const sidebar = await import('./js/sidebar.js');

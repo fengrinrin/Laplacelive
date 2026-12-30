@@ -21,8 +21,8 @@ class Element {
   setAttribute(key, val) { this.attrs[key] = val; }
   appendChild(node) { node.parent = this; }
   remove() { this.removed = true; }
-  send(channel, data) { this.sent.push([channel, data]); }
-  setAudioMuted(muted) { this.muted = muted; }
+  send(channel, ...data) { this.sent.push([channel, ...data]); }
+  setAudioMuted(muted) { this.muted = muted; this.muteCalls = (this.muteCalls || 0) + 1; }
   getWebContentsId() { return this.id; }
   playback(status) { this.emit('ipc-message', { channel:'tile-playback', args:[{status}] }); }
 }
@@ -56,7 +56,7 @@ async function harness(overrides = {}) {
   });
   entry.initTileManager({ tilesLayer:layer, emptyState:new Element() });
   const { state } = modules['state.js'];
-  return { api:entry, state, ws:state.workspace, guests, events, saves, layer };
+  return { api:entry, audio:modules['audioEngine.js'], state, ws:state.workspace, guests, events, saves, layer };
 }
 
 test('restoring browser focus keeps an unlocked solo mix until an actual guest click',async()=>{
@@ -406,4 +406,31 @@ test('a late ready event cannot reset confirmed playback or hide an explicit pla
   g.emit('ipc-message',{channel:'tile-playback',args:[{status:'failed',reason:'restricted'}]});
   assert.deepEqual(f.pending(),[]);
   assert.match(f.api.mountTile(f.tile).el.querySelector('.tile-state-label').textContent,/验证/);
+});
+
+test('volume drags share one message per guest and reapply mute on navigation', async () => {
+  const {api, audio, ws, guests}=await harness();
+  api.openRoomsBatch([room(1),room(2)]);
+  await Promise.resolve();
+  ws.audioMode='solo'; ws.activeAudioTileId=ws.tiles[0].id;
+  for (const g of guests) {g.emit('dom-ready');g.playback('playing');}
+  audio.syncAllAudio();
+  const baseline=guests.map(g=>g.muteCalls);
+  for (const g of guests) g.sent.length=0;
+  for (let i=1;i<=20;i++) audio.setLevel('masterVolume',i/100);
+  for (const [i,g] of guests.entries()) {
+    assert.equal(g.muteCalls,baseline[i]);
+    const updates=g.sent.filter(([ch])=>ch==='lw:set-volume'||ch==='lw:set-host-muted');
+    assert.equal(updates.length,20);
+    assert.deepEqual(updates.at(-1),['lw:set-volume',0.2,!!i]);
+    g.emit('did-start-navigation',{isMainFrame:true});
+    assert.equal(g.muted,true);
+    g.emit('dom-ready');
+    assert.equal(g.muted,!!i);
+  }
+  audio.toggleMasterMute();
+  assert.ok(guests.every(g=>g.muted));
+  audio.toggleMasterMute();
+  assert.equal(guests[0].muted,false);
+  assert.equal(guests[1].muted,true);
 });

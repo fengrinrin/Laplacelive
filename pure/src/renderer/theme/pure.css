@@ -175,3 +175,16 @@ body{color:var(--ink)}
 
 #follow-help button{padding:0 8px}
 #follow-help button:hover{background:var(--accent-soft);color:var(--accent)}
+
+/* 最小窗口下让保存按钮留出底边，混音只滚动音轨列表。 */
+@media (max-height: 560px) {
+  #modal-settings .modal-body { padding-block: 11px; gap: 10px; }
+  #fly-mix { padding-block: 12px; }
+}
+
+/* 让中间宽度的地址栏显示完整提示，保留清屏文案。 */
+@media (min-width: 991px) and (max-width: 1090px) {
+  .quick-open kbd,.top-actions .tool i { display: none; }
+  .topbar { gap: 5px; }
+  .quick-open { gap: 6px; flex-basis: 380px; }
+}

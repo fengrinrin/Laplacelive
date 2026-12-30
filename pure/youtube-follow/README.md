@@ -1,4 +1,4 @@
-# LaplaceLive V1.0 · YouTube 订阅插件
+# LaplaceLive V1.1 · YouTube 订阅插件
 
 只在需要同步已开播的 YouTube 订阅时安装。直接看公开直播、使用 B 站关注都不需要本插件。完整图解在应用的「关注 → YT 订阅 → 首次使用 → 安装图解」。
 

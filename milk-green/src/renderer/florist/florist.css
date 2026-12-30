@@ -327,3 +327,265 @@ kbd{background:var(--raised);border-color:var(--line);color:var(--sub)}
 
 #follow-help button{padding:0 7px}
 #follow-help button:hover{background:var(--light-leaf);color:var(--leaf)}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   花房精修 · Bloom polish
+   A craft layer on top of the shop palette: softer depth, raised chips,
+   hand-stitched sliders and switches. Layout metrics stay unchanged.
+   ═══════════════════════════════════════════════════════════════════ */
+:root{
+  --ease:cubic-bezier(.22,.8,.24,1);
+  --chip:var(--raised);
+  --chip-shadow:0 1px 2px #4a3a1d17,0 0 0 1px #e4d9c6;
+  --lift:0 10px 24px -12px #3a4a2a4d,0 2px 5px -2px #3a4a2a1f;
+  --halo:color-mix(in srgb,var(--plant) 18%,transparent);
+  --rail:#ddd3c1;
+  --gloss:inset 0 1px 0 #ffffffb3;
+}
+:root[data-bloom="night"]{
+  --chip:var(--light-leaf);
+  --chip-shadow:0 1px 2px #0006,0 0 0 1px #4d4b7c;
+  --lift:0 12px 28px -12px #000c,0 2px 6px -2px #0008;
+  --rail:#3a3d5a;
+  --gloss:inset 0 1px 0 #ffffff0f;
+}
+
+/* Colour never animates, so a theme switch lands in one clean frame. */
+.room-card,.scene-card,.filter-pill,.group-pill,.subtle-action-btn,.sidebar-tab,.mini-act-btn,.follow-star{
+  transition-property:transform,box-shadow,opacity;transition-duration:.2s;transition-timing-function:var(--ease)
+}
+
+/* ── Shop sign ─────────────────────────────────────────────────────── */
+.topbar{border-bottom-color:var(--line-soft);box-shadow:0 1px 0 color-mix(in srgb,var(--paper) 60%,transparent),0 6px 18px -16px #3b3220}
+.quick-open{box-shadow:inset 0 1px 2px #5a48280f;transition:box-shadow .2s var(--ease),border-color .2s var(--ease)}
+.quick-open:focus-within{box-shadow:0 0 0 3px var(--halo),inset 0 1px 2px #5a48280a}
+.quick-open kbd{border-radius:6px;box-shadow:0 1px 0 var(--line)}
+.quick-open button{border-radius:8px}
+
+/* The right-hand tools sit together on one tray. */
+.top-actions{gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--wash) 72%,transparent);border:1px solid var(--line-soft);box-shadow:var(--gloss)}
+.top-actions .tool,.top-actions .icon-btn{height:30px;border-radius:10px}
+.top-actions .icon-btn:hover,.top-actions .tool:hover{background:var(--chip);color:var(--leaf);box-shadow:var(--chip-shadow)}
+.top-actions .icon-btn.active,.top-actions .tool.active{background:var(--light-leaf);color:var(--leaf);box-shadow:inset 0 0 0 1px var(--leaf-line)}
+#theme-toggle{width:30px;height:30px;border-radius:50%;margin:0 1px}
+#theme-toggle:hover{background:color-mix(in srgb,var(--gold) 24%,transparent);box-shadow:none;color:var(--seal)}
+#quick-clear{position:relative;margin-left:6px;border:0;background:transparent}
+#quick-clear::before{content:'';position:absolute;left:-4px;top:8px;bottom:8px;width:1px;background:var(--line);pointer-events:none}
+#quick-clear:enabled:hover{background:var(--tint);color:var(--seal);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent)}
+#btn-toggle-sidebar{border-radius:10px}
+#btn-toggle-sidebar.active{box-shadow:inset 0 0 0 1px var(--leaf-line)}
+
+/* ── Counter & shelves ─────────────────────────────────────────────── */
+.sidebar{border-right-color:var(--line-soft);background-image:linear-gradient(180deg,transparent 60%,color-mix(in srgb,var(--paper) 55%,transparent))}
+#florist-visit{transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+#florist-visit:hover{transform:translateY(-1px);box-shadow:var(--lift)}
+.counter-play{box-shadow:0 0 0 4px color-mix(in srgb,var(--action) 13%,transparent),0 3px 8px -3px color-mix(in srgb,var(--action) 70%,transparent);transition:transform .25s var(--ease)}
+#florist-visit:hover .counter-play{transform:scale(1.07)}
+
+/* Tabs: a short pressed leaf instead of a full-width rule. */
+.sidebar-tabs{border-bottom-color:var(--line-soft)}
+.sidebar-tabs .sidebar-tab,.sidebar-tabs .sidebar-tab.active{position:relative;border-bottom-color:transparent}
+.sidebar-tabs .sidebar-tab::after{content:'';position:absolute;left:50%;bottom:-1px;width:0;height:3px;border-radius:3px 3px 0 0;background:var(--plant);transform:translateX(-50%)}
+.sidebar-tabs .sidebar-tab.active::after{width:46%}
+.sidebar-tab:hover{background:none}
+.sidebar-tabs .sidebar-tab:hover:not(.active){color:var(--leaf)}
+
+/* Segmented controls share one raised chip. */
+.filter-bar,.pref-tabs,#audio-mode-group,#gaps{padding:3px;border-radius:12px;background:var(--wash);border:1px solid var(--line-soft);box-shadow:inset 0 1px 2px #5a48280a}
+.filter-pill,.pref-tabs button,#audio-mode-group button,#gaps button{border-radius:9px}
+.filter-pill.active,.pref-tabs button.active,.fly #audio-mode-group button.active,.fly #gaps button.active{
+  color:var(--leaf);background:var(--chip);box-shadow:var(--chip-shadow);font-weight:600;border-color:transparent
+}
+.filter-pill.active[data-filter=live]:before{background:var(--live);box-shadow:0 0 0 3px color-mix(in srgb,var(--live) 18%,transparent)}
+.filter-pill:hover:not(.active){background:color-mix(in srgb,var(--chip) 60%,transparent);border-color:transparent}
+
+.group-pill{border-color:var(--line-soft)}
+.group-pill.active{box-shadow:inset 0 0 0 1px var(--leaf-line);font-weight:600}
+
+.search-box{border-radius:11px;box-shadow:inset 0 1px 2px #5a48280a;transition:box-shadow .2s var(--ease)}
+.search-box:focus-within{box-shadow:0 0 0 3px var(--halo)}
+.sidebar-toolbar .icon-btn{border-radius:10px}
+
+/* Cards: paper slips that lift when touched. */
+.room-card,.scene-card{border-radius:14px;border-color:var(--line-soft)}
+.room-card:hover,.room-card:focus-visible,.scene-card:hover{background:var(--raised);border-color:var(--leaf-line);box-shadow:var(--lift);transform:translateY(-1px)}
+.room-card.is-open{box-shadow:inset 3px 0 0 var(--plant),var(--card-shadow)}
+.room-card.is-open:hover{box-shadow:inset 3px 0 0 var(--plant),var(--lift)}
+.room-avatar{
+  color:var(--leaf);font:700 15px/1 var(--display);
+  background:radial-gradient(circle at 30% 25%,var(--raised),transparent 70%),linear-gradient(150deg,var(--light-leaf),var(--tint));
+  border:1.5px solid var(--raised);box-shadow:0 0 0 1px var(--line),0 2px 5px -2px #3b32201f
+}
+.room-card.is-live .room-avatar{border-color:var(--raised);box-shadow:0 0 0 1.5px var(--live),0 0 0 4.5px color-mix(in srgb,var(--live) 13%,transparent)}
+.room-name{letter-spacing:.01em}
+.badge-live{border-radius:999px;padding:1px 7px 1px 6px}
+.badge-bili,.badge-yt{border-radius:6px}
+.follow-star{border-radius:9px}
+.follow-star:not(:disabled):hover{color:var(--gold);background:color-mix(in srgb,var(--gold) 13%,transparent);transform:scale(1.08)}
+.room-card-actions{border-radius:9px;border:1px solid var(--line-soft)}
+.mini-act-btn{border-radius:7px}
+.mini-act-btn:hover{background:var(--hover);color:var(--leaf)}
+.mini-act-btn.del:hover,.mini-act-btn.danger:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+#room-list .list-empty>.ico,#scene-list .list-empty>.ico{box-shadow:0 0 0 6px color-mix(in srgb,var(--light-leaf) 45%,transparent)}
+
+.shelf button,.follow-tools button,#follow-yt-tools button{border-radius:10px}
+.shelf button.soft,#follow-sync.soft,.primary-sm-btn{box-shadow:0 4px 12px -6px color-mix(in srgb,var(--action) 80%,transparent),var(--gloss)}
+.shelf button:not(.soft):hover{background:var(--chip);box-shadow:var(--chip-shadow)}
+.scene-save-box input{border-radius:10px}
+.primary-sm-btn{border-radius:10px}
+.scene-minimap{border-radius:10px;overflow:hidden}
+#scene-list .scene-minimap-tile{border-radius:4px}
+.subtle-action-btn{border-radius:9px}
+
+/* ── Stage ────────────────────────────────────────────────────────── */
+.canvas{background-image:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--media) 70%,transparent),transparent 70%)}
+.stream-tile{border-radius:12px;box-shadow:0 10px 26px -14px #000c,0 1px 3px #0005;transition-property:opacity,transform}
+.stream-tile.audio-active{box-shadow:inset 0 0 0 1px var(--beam),0 0 0 1px color-mix(in srgb,var(--beam) 40%,transparent),0 12px 30px -14px color-mix(in srgb,var(--beam) 75%,transparent)}
+.stream-tile .tile-header{background:linear-gradient(180deg,color-mix(in srgb,var(--media) 90%,white 7%),var(--media));border-bottom-color:#ffffff12;box-shadow:inset 0 1px 0 #ffffff0d}
+.stream-tile .tile-title{font-weight:600;letter-spacing:.015em}
+.stream-tile .tile-btn{border-radius:7px}
+.stream-tile .tile-mode-btn{border-radius:7px;border-color:#ffffff1c;background:#ffffff08}
+.stream-tile .tile-main-mark{border-radius:5px}
+.stream-tile .tile-header-left>:first-child{border-radius:5px}
+.stream-tile .tile-actions{border-radius:13px;border-color:#ffffff1a;box-shadow:0 18px 40px -14px #000d,0 2px 8px #0006,inset 0 1px 0 #ffffff0d}
+.tile-actions button,.tile-actions label{border-radius:8px}
+.tile-actions .tile-menu-modes{border-radius:9px}
+.stream-tile .tile-loading.tile-message{border-radius:9px;backdrop-filter:blur(8px)}
+.lw-drop-preview{border-radius:12px}
+
+/* ── Floating trays, letters and toasts ───────────────────────────── */
+.fly{border-radius:18px;padding:16px;border-color:var(--line-soft);background:color-mix(in srgb,var(--paper) 95%,transparent);backdrop-filter:blur(18px) saturate(1.1);
+  box-shadow:0 22px 56px -18px #26341d55,0 3px 10px -4px #26341d24,var(--gloss)}
+:root[data-bloom="night"] .fly{box-shadow:0 22px 56px -18px #000e,0 3px 10px -4px #0009,var(--gloss)}
+.fly header strong{font:700 16px/1.3 var(--display);letter-spacing:.06em}
+.fly header strong::before{content:'✿';font:13px Georgia,serif;color:var(--gold);margin-right:7px}
+.fly header button{border-radius:9px}
+.fly .line{border-bottom-color:var(--line-soft)}
+#layouts{gap:7px}
+#layouts button{border-radius:12px;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+#layouts button:hover{transform:translateY(-1px);box-shadow:var(--chip-shadow);background:var(--chip)}
+#layouts button.active{box-shadow:inset 0 0 0 1.5px var(--leaf-line)}
+.mix-row{padding:4px 6px;border-radius:10px}
+.mix-row:hover{background:color-mix(in srgb,var(--wash) 80%,transparent)}
+.mix-row button{border-radius:8px}
+
+.modal-card,dialog{border-radius:20px;border-color:var(--line-soft);box-shadow:0 34px 90px -24px #1f2c1a66,0 6px 18px -8px #1f2c1a2e,var(--gloss)}
+:root[data-bloom="night"] :is(.modal-card,dialog){box-shadow:0 34px 90px -24px #000,0 6px 18px -8px #000a,var(--gloss)}
+#modal-florist .postcard{border-radius:22px}
+.modal-header{border-bottom-color:var(--line-soft);background:linear-gradient(110deg,var(--tint),var(--paper) 72%)}
+.modal-close{border-radius:50%;transition:transform .25s var(--ease)}
+.modal-close:hover{background:var(--hover);color:var(--leaf);transform:rotate(90deg)}
+.postcard .modal-close:hover{transform:rotate(90deg)}
+.settings-section h4{display:flex;align-items:center;gap:8px;letter-spacing:.04em}
+.settings-section h4::before{content:'';width:4px;height:13px;border-radius:2px;background:linear-gradient(var(--plant),var(--leaf-line))}
+.modal-note{color:var(--sub)}
+.field input[type=text],.field select,.field textarea,#chat-filter,.yt-browser-choice select{border-radius:10px;transition:box-shadow .2s var(--ease),border-color .2s var(--ease)}
+.field input[type=text]:focus,.field select:focus,.field textarea:focus,#shortcut-keys input:focus{box-shadow:0 0 0 3px var(--halo)}
+#shortcut-keys input{border-radius:8px}
+#modal-auth .auth-row,#modal-auth .yt-browser-card,#account-follow{border-radius:14px;border-color:var(--line-soft)}
+#metrics span{border-radius:14px;border:1px solid var(--line-soft)}
+
+.btn-primary,.btn-secondary{border-radius:10px}
+.btn-primary{box-shadow:0 5px 14px -7px color-mix(in srgb,var(--action) 85%,transparent),var(--gloss)}
+.btn-primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.btn-primary:active,.btn-secondary:active{transform:translateY(0)}
+.btn-secondary{border-color:var(--line)}
+.welcome-actions .btn-primary:hover,#postcard-visit:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px color-mix(in srgb,var(--action) 90%,transparent)}
+.welcome-actions .btn-secondary{backdrop-filter:blur(8px);box-shadow:0 4px 14px -8px #3b322033}
+.welcome-actions .btn-secondary:hover{transform:translateY(-1px)}
+#welcome-follows{transition:transform .2s var(--ease)}
+#welcome-follows:hover span{transform:translateX(3px)}
+#welcome-follows span{transition:transform .2s var(--ease)}
+.hints{backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);box-shadow:0 6px 18px -12px #3b322040}
+.hints kbd{border-radius:6px;box-shadow:0 1px 0 var(--line)}
+.flower-shifts{border-radius:14px;box-shadow:var(--gloss)}
+.flower-shifts button{border-radius:10px}
+.flower-shifts button[aria-pressed=true]{background:var(--chip);box-shadow:var(--chip-shadow);font-weight:600}
+
+.toast{border-radius:14px;border-color:var(--line-soft);background:color-mix(in srgb,var(--paper) 96%,transparent);backdrop-filter:blur(14px)}
+.toast.success,.toast.info{box-shadow:inset 3px 0 0 var(--plant),var(--cast)}
+.toast.error{box-shadow:inset 3px 0 0 var(--danger),var(--cast)}
+.toast button{border-radius:9px}
+
+#status{border-top-color:var(--line-soft)}
+#status button{border-radius:8px}
+
+/* ── Hand-stitched sliders ─────────────────────────────────────────
+   One thumb paints both the filled and the empty rail, so every range
+   (status bar, mixer, tile menus, settings) shows its level without JS. */
+input[type=range]{
+  -webkit-appearance:none;appearance:none;height:18px;margin:0;padding:0;background:transparent;overflow:hidden;border-radius:9px;
+  --fill:var(--plant)
+}
+input[type=range]::-webkit-slider-runnable-track{height:18px;background:transparent;border:0}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:3px;border:0;border-radius:50%;
+  background:var(--fill);box-shadow:0 0 0 3px color-mix(in srgb,var(--fill) 20%,var(--raised));
+  border-image:linear-gradient(90deg,var(--fill) 50%,var(--rail) 0) 0 1/calc(50% - 2px) 100vw/0 100vw;
+  transition:box-shadow .18s var(--ease)
+}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px color-mix(in srgb,var(--fill) 34%,var(--raised))}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:disabled{opacity:.5;cursor:default}
+.stream-tile input[type=range]{--fill:var(--media-accent);--rail:#ffffff2e}
+.stream-tile .tile-actions input[type=range]{--fill:var(--media-accent);--rail:#ffffff2e}
+
+/* ── Garden switches ──────────────────────────────────────────────── */
+.check-field{gap:10px;line-height:1.5}
+.check-field input[type=checkbox]{
+  -webkit-appearance:none;appearance:none;flex:none;position:relative;width:32px;height:18px;margin:0;border-radius:999px;cursor:pointer;
+  background:var(--rail);box-shadow:inset 0 1px 2px #00000018;transition:background-color .2s var(--ease)
+}
+.check-field input[type=checkbox]::before{
+  content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px #0003,0 0 0 .5px #0000000d;transition:transform .22s var(--ease)
+}
+.check-field input[type=checkbox]:checked{background:var(--plant)}
+.check-field input[type=checkbox]:checked::before{transform:translateX(14px)}
+.check-field input[type=checkbox]:focus-visible{outline:2px solid var(--leaf-line);outline-offset:2px}
+.check-field:hover input[type=checkbox]:not(:checked){background:color-mix(in srgb,var(--rail) 80%,var(--sub))}
+
+/* ── Scrollbars ───────────────────────────────────────────────────── */
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb,.room-list::-webkit-scrollbar-thumb,.scene-list::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb,var(--leaf-line) 65%,transparent);border:2px solid transparent;background-clip:padding-box;border-radius:8px
+}
+*::-webkit-scrollbar-thumb:hover,.room-list::-webkit-scrollbar-thumb:hover{background-color:var(--leaf-line)}
+.room-list::-webkit-scrollbar,.scene-list::-webkit-scrollbar{width:8px}
+
+@media(prefers-reduced-motion:reduce){
+  .room-card:hover,.scene-card:hover,#florist-visit:hover,.btn-primary:hover,#layouts button:hover{transform:none}
+}
+
+/* 系统高对比度使用原生控件，保留已有布局和系统调色。 */
+@media (forced-colors: active) {
+  .check-field input[type=checkbox] { all: revert; flex: none; }
+  .check-field input[type=checkbox]::before { content: none; }
+  input[type=range] { appearance: auto; overflow: visible; border-radius: 0; }
+  input[type=range]::-webkit-slider-runnable-track { all: revert; }
+  input[type=range]::-webkit-slider-thumb,
+  input[type=range]:hover::-webkit-slider-thumb,
+  input[type=range]:focus-visible::-webkit-slider-thumb { all: revert; }
+  input[type=range]:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; }
+  .pref-tabs button.active, .filter-pill.active, .group-pill.active, .sidebar-tab.active,
+  .fly button.active, .flower-shifts button[aria-pressed=true] { outline: 1px solid Highlight; outline-offset: -3px; }
+}
+
+/* 开关的滑块是伪元素，需要单独关闭过渡。 */
+@media (prefers-reduced-motion: reduce) {
+  .check-field input[type=checkbox]::before { transition: none; }
+}
+
+/* 最小窗口下让保存按钮留出底边，混音只滚动音轨列表。 */
+@media (max-height: 560px) {
+  #modal-settings .modal-body { padding-block: 11px; gap: 10px; }
+  #fly-mix { padding-block: 12px; }
+}
+
+/* 让中间宽度的地址栏显示完整提示，保留清屏文案。 */
+@media (min-width: 991px) and (max-width: 1090px) {
+  .quick-open kbd,.top-actions .tool i { display: none; }
+  .topbar { gap: 5px; }
+  .quick-open { gap: 6px; flex-basis: 380px; }
+}

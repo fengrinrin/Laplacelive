@@ -1,16 +1,18 @@
 import {state, saveRooms, scheduleWorkspaceSave, showToast} from './state.js';
 import {openRoomOnCanvas, youtubeBrowser, handleRoomStatus} from './tileManager.js';
-import {renderRoomList} from './sidebar.js';
+import {renderRoomList, createCardList} from './sidebar.js';
 import {toggleSidebar} from './studio.js';
 import {closeModals} from './preferences.js';
 import {icon} from './icons.js';
 
 const $ = id => document.getElementById(id);
 const api = window.liveWall;
+const key = row => row.platform + '/' + row.roomKey;
 const same = (a,b) => a.platform === b.platform && a.roomKey === b.roomKey;
 const favorite = r => state.rooms.find(item => same(item,r));
 const tile = r => state.workspace.tiles.find(item => same(item,r));
-const stamp = at => new Date(at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+const clock = new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+const stamp = at => clock.format(at);
 const label = (cls,text) => {
   const el = document.createElement('span');
   el.className = cls;
@@ -27,6 +29,7 @@ export function initFollowing(createRoom) {
   const tabs = [...document.querySelectorAll('#follow-sources button')];
   const list = $('follow-list');
   const search = $('follow-search');
+  const showCards = createCardList(list, key);
   const liveStatus = row => ({
     state:'live',isLive:true,platform:row.platform,roomKey:row.roomKey,streamer:row.name,
     title:row.title,avatar:row.avatar,online:row.viewers,checkedAt:row.at,lastSuccessAt:row.at
@@ -60,9 +63,8 @@ export function initFollowing(createRoom) {
     renderRoomList();
     showToast('已添加到房间库','success');
   }
-  function card(row) {
+  function card(row, saved, opened) {
     const item = document.createElement('div');
-    const opened = tile(row), saved = favorite(row);
     item.className = 'room-card is-live follow-card' + (opened?' is-open':'');
     const watch = document.createElement('button');
     watch.className = 'follow-watch';
@@ -96,7 +98,21 @@ export function initFollowing(createRoom) {
     item.append(watch,save);
     return item;
   }
+  let shown = [];
+  function renderCards(rows, empty) {
+    shown = rows;
+    if (!rows.length) return showCards(rows, null, label('follow-empty', empty));
+    const saved = new Set(state.rooms.map(key));
+    const opened = new Set(state.workspace.tiles.map(key));
+    showCards(rows, (row, cached) => {
+      const favorite = saved.has(key(row)), watching = opened.has(key(row));
+      if (cached?.row === row && cached.favorite === favorite && cached.watching === watching) return cached;
+      return {row, favorite, watching, el:card(row, favorite, watching)};
+    });
+  }
+  let lastLayout;
   function render() {
+    lastLayout = JSON.stringify(state.workspace.tiles.map(key));
     const isBili=source==='bilibili', feed=isBili?bili:yt;
     const total=bili.rows.length+yt.rows.length;
     $('follow-count').textContent=total>99?'99+':String(total);
@@ -115,7 +131,7 @@ export function initFollowing(createRoom) {
     $('follow-account').lastChild.textContent=signed?'平台账号':'登录 B 站';
     $('follow-sync').lastChild.textContent=yt.busy?'取消同步':yt.at?'重新同步订阅':'同步 YouTube 订阅';
     const query=search.value.trim().toLowerCase();
-    const rows=feed.rows.filter(r=>(r.name+' '+r.title).toLowerCase().includes(query));
+    const rows=query?feed.rows.filter(r=>(r.name+' '+r.title).toLowerCase().includes(query)):feed.rows;
     const summary=rows.length+' 位在播'+(feed.at?' · '+stamp(feed.at)+(isBili?' 更新':' 同步'):'');
     let message, empty;
     if (isBili) {
@@ -130,8 +146,7 @@ export function initFollowing(createRoom) {
     }
     $('follow-status').textContent=message;
     $('follow-status').classList.toggle('warn',isBili?bili.state==='error':!!yt.notice);
-    list.replaceChildren(...rows.map(card));
-    if (!rows.length) list.append(label('follow-empty',query && feed.rows.length?'没有匹配的直播':empty));
+    renderCards(rows, query && feed.rows.length?'没有匹配的直播':empty);
   }
   async function refreshBili() {
     if (bili.busy || !signed) return;
@@ -147,7 +162,8 @@ export function initFollowing(createRoom) {
       bili.rows=result.rooms.map(row=>({...row,at:bili.at,roomKey:row.url.split('/').pop()}));
       bili.partial=!!result.partial;
       bili.state='ok';
-      for (const row of bili.rows) rememberLive(favorite(row),row);
+      const favorites = new Map(state.rooms.map(room => [key(room), room]));
+      for (const row of bili.rows) rememberLive(favorites.get(key(row)),row);
       renderRoomList();
     } else if (result?.state==='signed-out') {
       clearBili('signed-out');
@@ -206,11 +222,12 @@ export function initFollowing(createRoom) {
     if (validating || !yt.rows.length || yt.busy) return;
     validating=true;
     const snapshot=yt.rows;
-    const batch=snapshot.concat(snapshot).slice(cursor,cursor+Math.min(8,snapshot.length));
+    const batch=Array.from({length:Math.min(8,snapshot.length)}, (_,i)=>snapshot[(cursor+i)%snapshot.length]);
     cursor=(cursor+batch.length)%snapshot.length;
     try {
       const results=await api.fetchManyStatuses(batch.map(r=>({...asRoom(r),id:r.roomKey})));
       if (snapshot!==yt.rows) return;
+      if (!batch.some(r=>results[r.roomKey]?.state==='offline')) return;
       yt.rows=snapshot.filter(r=>results[r.roomKey]?.state!=='offline');
       cursor%=yt.rows.length||1;
       render();
@@ -247,7 +264,18 @@ export function initFollowing(createRoom) {
   $('follow-refresh').onclick=verify;
   $('follow-sync').onclick=sync;
   search.oninput=render;
-  window.addEventListener('lw:layout',()=>{if($('follow-tab').classList.contains('active'))render();});
+  // Layout events also fire for volume/position changes. Repaint badges only
+  // when the set of rooms on the canvas actually changes.
+  window.addEventListener('lw:layout',()=>{
+    if (!$('follow-tab').classList.contains('active')) return;
+    const layout = JSON.stringify(state.workspace.tiles.map(key));
+    if (layout !== lastLayout) render();
+  });
+  // Library changes can happen independently (e.g. undo while this tab
+  // is open). Refresh saved flags without touching the search and headers.
+  window.addEventListener('lw:rooms',()=>{
+    if (shown.length && $('follow-tab').classList.contains('active')) renderCards(shown);
+  });
   window.addEventListener('lw:prefs',schedule);
   render();
   schedule();

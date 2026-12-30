@@ -27,7 +27,7 @@ async function run(win) {
     if(count!==4)throw new Error('Workspace not committed');
     await read("document.getElementById('theme-toggle').click()");
     await wait("document.documentElement.dataset.bloom==='night' && document.querySelectorAll('.stream-tile[data-status=playing]').length===4");
-    console.log('LaplaceLive V1.0 self-check passed: theme, 4 players, layout, mute, persistence.');
+    console.log('LaplaceLive V1.1 self-check passed: theme, 4 players, layout, mute, persistence.');
     app.exit(0);
   }catch{
     console.error('LaplaceLive self-check failed.');app.exit(1);

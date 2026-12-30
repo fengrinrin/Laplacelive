@@ -580,6 +580,8 @@ let chatObserver = null;
 let chatDocument = null;
 let laneReleaseAt = [];
 const seenIds = new Set();
+const recentIds = new Array(400);
+let nextId = 0;
 const chatQueue = [];
 let flushTimer = null;
 let editing = false;
@@ -636,13 +638,19 @@ function playerIssue() {
   return '';
 }
 
+function hasVisibleDialog(issue) {
+  for (const el of document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], yt-confirm-dialog-renderer, ytd-consent-bump-v2-lightbox, .passport-login-container, .bili-mini-mask, .bili-dialog-bomb')) {
+    if (!(issue && el.closest?.(YT_ERROR)) && visiblePrompt(el)) return true;
+  }
+  return false;
+}
+
 function checkProtection() {
   if (!configured || currentMode === 'original' || IS_DEMO) return '';
   const issue = IS_YT ? playerIssue() : '';
   const prompted = editing || Boolean(issue && !TRANSIENT_ISSUES.has(issue)) ||
     /\/(?:login|signin|passport|consent|account)(?:[/?#]|$)/i.test(location.pathname) ||
-    Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], yt-confirm-dialog-renderer, ytd-consent-bump-v2-lightbox, .passport-login-container, .bili-mini-mask, .bili-dialog-bomb'))
-      .some(el => !(issue && el.closest?.(YT_ERROR)) && visiblePrompt(el));
+    hasVisibleDialog(issue);
   if (protectedPage !== prompted) {
     protectedPage = prompted;
     notify('tile-protected', prompted);
@@ -666,52 +674,69 @@ function getLayer() {
     layer.id = 'lw-yt-danmaku-layer';
     document.body.appendChild(layer);
   }
-  if (layer) layer.style.height = (prefs.area * 100) + 'vh';
+  const height = (prefs.area * 100) + 'vh';
+  if (layer && layer.style.height !== height) layer.style.height = height;
   return layer;
 }
 
-function spawnBullet({ text, isSuperChat, isMember }) {
-  if (!IS_YT || currentMode !== 'danmaku') return;
-  const fontSize = prefs.fontSize;
-  const laneHeight = Math.ceil(fontSize * 1.55);
-  const lanes = Math.max(1, Math.floor((innerHeight * prefs.area - 8) / laneHeight));
-  const now = performance.now();
-  const lane = Array.from({ length: lanes }, (_, i) => i).find(i => !laneReleaseAt[i] || laneReleaseAt[i] <= now);
-  // Bound work to free lanes. Never insert new bullets into an occupied lane.
-  if (lane === undefined) return;
-  const layer = getLayer();
-  if (!layer || layer.childElementCount >= Math.min(lanes * 5, 100)) return;
+// Reserve free lanes once per mutation delivery. A full layer never prevents
+// the same messages from reaching the chat panel.
+function queueBullet(batch, node, text, isSuperChat) {
+  if (!batch.items) {
+    batch.items = [];
+    batch.now = performance.now();
+    batch.width = innerWidth;
+    batch.laneHeight = Math.ceil(prefs.fontSize * 1.55);
+    batch.lanes = Math.max(1, Math.floor((innerHeight * prefs.area - 8) / batch.laneHeight));
+    batch.nextLane = 0;
+  }
+  while (batch.nextLane < batch.lanes && laneReleaseAt[batch.nextLane] > batch.now) batch.nextLane++;
+  if (batch.nextLane >= batch.lanes) return;
+  if (!batch.layer) {
+    batch.layer = getLayer();
+    batch.available = batch.layer ? Math.min(batch.lanes * 5, 100) - batch.layer.childElementCount : 0;
+  }
+  if (batch.items.length >= batch.available) return;
+  const lane = batch.nextLane++;
+  const isMember = !isSuperChat && node.querySelector('yt-live-chat-author-badge-renderer[type="member"]');
   const bullet = document.createElement('div');
   bullet.className = 'lw-dm-bullet' + (isSuperChat ? ' lw-dm-superchat' : isMember ? ' lw-dm-member' : '');
-  bullet.style.fontSize = fontSize + 'px';
+  bullet.style.fontSize = prefs.fontSize + 'px';
   bullet.style.opacity = prefs.opacity;
-  bullet.style.top = 5 + lane * laneHeight + 'px';
+  bullet.style.top = 5 + lane * batch.laneHeight + 'px';
   bullet.textContent = text.slice(0, 100);
-  layer.appendChild(bullet);
-  const width = bullet.offsetWidth || 150;
-  const speed = Math.max(48, innerWidth * 0.14) * prefs.speed;
-  const distance = innerWidth + width + 16;
-  // All bullets travel at a constant pixel speed so long messages cannot overtake short ones.
-  laneReleaseAt[lane] = now + 1000 * (width + 48 / prefs.density) / speed;
-  const anim = bullet.animate(
-    [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(-' + distance + 'px,0,0)' }],
-    { duration: 1000 * distance / speed, easing: 'linear' }
-  );
-  anim.onfinish = () => bullet.remove();
+  batch.items.push({ lane, bullet });
 }
 
-function readChat(node) {
+function renderBullets(batch) {
+  if (!batch?.items?.length) return;
+  // Separate writes, geometry reads and animation starts. Chromium can lay
+  // out the whole batch once while still measuring exact per-message widths.
+  for (const item of batch.items) batch.layer.appendChild(item.bullet);
+  for (const item of batch.items) item.width = item.bullet.offsetWidth || 150;
+  const speed = Math.max(48, batch.width * 0.14) * prefs.speed;
+  const now = performance.now();
+  for (const { lane, bullet, width } of batch.items) {
+    const distance = batch.width + width + 16;
+    laneReleaseAt[lane] = now + 1000 * (width + 48 / prefs.density) / speed;
+    const anim = bullet.animate(
+      [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(-' + distance + 'px,0,0)' }],
+      { duration: 1000 * distance / speed, easing: 'linear' }
+    );
+    anim.onfinish = () => bullet.remove();
+  }
+}
+
+function readChat(node, batch) {
   const id = node.id || node.dataset?.id;
   if (id && seenIds.has(id)) return;
   let text = '';
   let isSuperChat = false;
-  let isMember = false;
   if (IS_YT) {
     const msg = node.querySelector('#message');
     if (!msg) return;
-    text = Array.from(msg.childNodes, n => n.tagName === 'IMG' ? n.alt || '' : n.textContent).join('');
+    for (const child of msg.childNodes) text += child.tagName === 'IMG' ? child.alt || '' : child.textContent || '';
     isSuperChat = node.tagName === 'YT-LIVE-CHAT-PAID-MESSAGE-RENDERER';
-    isMember = Boolean(node.querySelector('yt-live-chat-author-badge-renderer[type="member"]'));
     const amount = isSuperChat && node.querySelector('#purchase-amount')?.textContent?.trim();
     if (amount) text = '[' + amount + '] ' + text;
   } else {
@@ -720,12 +745,16 @@ function readChat(node) {
   text = text.trim().slice(0, 250);
   if (!text) return;
   if (id) {
+    if (seenIds.size === recentIds.length) seenIds.delete(recentIds[nextId]);
+    recentIds[nextId] = id;
+    nextId = (nextId + 1) % recentIds.length;
     seenIds.add(id);
-    if (seenIds.size > 400) seenIds.delete(seenIds.values().next().value);
   }
-  if (filters.length && filters.some(word => text.toLowerCase().includes(word))) return;
-  const msg = { text, isSuperChat, isMember };
-  spawnBullet(msg);
+  if (filters.length) {
+    const normalized = text.toLowerCase();
+    for (const word of filters) if (normalized.includes(word)) return;
+  }
+  if (batch) queueBullet(batch, node, text, isSuperChat);
   if (!prefs.chatOpen) return;
   if (chatQueue.length >= 24) chatQueue.shift();
   chatQueue.push({ text, isSuperChat });
@@ -746,13 +775,15 @@ function observeChat(target) {
   if (!target) return;
   const selector = IS_YT ? YT_MESSAGE : BILI_MESSAGE;
   chatObserver = new MutationObserver(records => {
+    const batch = IS_YT && currentMode === 'danmaku' ? {} : null;
     for (const record of records) {
       for (const added of record.addedNodes) {
         if (added.nodeType !== 1) continue;
-        if (added.matches(selector)) readChat(added);
-        else added.querySelectorAll(selector).forEach(readChat);
+        if (added.matches(selector)) readChat(added, batch);
+        else for (const child of added.querySelectorAll(selector)) readChat(child, batch);
       }
     }
+    renderBullets(batch);
   });
   chatObserver.observe(target, { childList: true, subtree: !IS_YT });
 }
@@ -775,7 +806,9 @@ function syncChat() {
   if (doc) {
     setStyleTag(doc, 'lw-yt-chat-readonly', currentMode === 'chat' ? YT_CHATFRAME_READONLY_CSS : '');
     if (currentMode === 'danmaku' || prefs.chatOpen) {
-      observeChat(doc.querySelector('#items.yt-live-chat-item-list-renderer,yt-live-chat-item-list-renderer #items'));
+      const selector = '#items.yt-live-chat-item-list-renderer,yt-live-chat-item-list-renderer #items';
+      const first = doc.getElementById('items');
+      observeChat(first?.matches(selector) ? first : doc.querySelector(selector));
       return;
     }
   }
@@ -801,6 +834,7 @@ function applyMode() {
 
 function setPrefs(data) {
   const chatWasOpen = prefs.chatOpen;
+  const oldWords = prefs.blockedWords;
   prefs = {
     speed: clamp(data.speed, 0.25, 3, prefs.speed),
     area: clamp(data.area, 0.1, 1, prefs.area),
@@ -812,7 +846,9 @@ function setPrefs(data) {
     performanceMode: data.performanceMode || prefs.performanceMode,
     autoRetry: data.autoRetry ?? prefs.autoRetry
   };
-  filters = prefs.blockedWords.toLowerCase().split(/[\n,，]/).map(w => w.trim()).filter(Boolean).slice(0, 100);
+  if (oldWords !== prefs.blockedWords) {
+    filters = prefs.blockedWords.toLowerCase().split(/[\n,，]/).map(w => w.trim()).filter(Boolean).slice(0, 100);
+  }
   if (!prefs.chatOpen) chatQueue.length = 0;
   if (chatWasOpen !== prefs.chatOpen && configured) applyMode();
   else if (configured) syncChat();
@@ -1119,10 +1155,12 @@ if (supported) {
     if (mode === 'original') { chatQueue.length = 0; canAutoplay = false; }
     applyMode();
   });
-  ipcRenderer.on('lw:set-volume', (_event, volume) => {
+  ipcRenderer.on('lw:set-volume', (_event, volume, muted) => {
     const changed = targetVolume !== volume;
     targetVolume = clamp(volume, 0, 1, targetVolume);
-    applyVolume(false, changed);
+    // A mixer update carries both values, so a slider drag needs only one IPC.
+    if (typeof muted === 'boolean') hostAudioMuted = muted;
+    applyVolume(muted === false, changed);
   });
   ipcRenderer.on('lw:set-host-muted', (_event, muted) => {
     hostAudioMuted = Boolean(muted);
@@ -1141,6 +1179,8 @@ if (supported) {
   window.addEventListener('yt-navigate-finish', () => {
     if (!configured) return;
     seenIds.clear();
+    recentIds.fill(undefined);
+    nextId = 0;
     observeChat(null);
     applyMode();
     watchVideo();

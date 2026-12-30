@@ -115,8 +115,14 @@ async function main(){
     await ev(`mod.clearAllTiles();mod.openRoomsBatch(Array.from({length:${n}},(_,i)=>({demo:true,platform:'demo',roomKey:String(i+1),url:'demo:'+(i+1),title:'样片 '+(i+1),defaultMode:'pure'})))`);
     const then=Date.now();await waitPlaying(n);
     const ready=Date.now()-then;
+    // A hidden host can stop compositing a newly attached WebView even while
+    // the demo clock advances. Request a real paint before the sampling window.
+    win.webContents.invalidate();
+    await win.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
     await ev('window.liveWall.getMetrics()');await delay(4250);
     await until('mod.getPlaybackStats().every(x=>x.fps>0 && x.total>0)',12000);
+    await ev('window.previousPresented=mod.getPlaybackStats().map(x=>x.total-x.dropped)');
+    await until('mod.getPlaybackStats().every((x,i)=>x.total-x.dropped>window.previousPresented[i])',12000);
     check(await ev('mod.getPlaybackStats().every(x=>x.status==="playing" && x.fps>0)'),n+' players still reporting moving frames');
     const m=await ev('window.liveWall.getMetrics()');
     perf.push({n,ready,workingSetMB:Math.round(m.memory),cpuPct:+m.cpu.toFixed(2),samples:await ev('mod.getPlaybackStats().map(s=>({width:s.width,height:s.height,fps:s.fps,dropped:s.dropped}))')});
